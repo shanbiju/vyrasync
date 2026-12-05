@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VYRA Web Studio — Feel Every Frequency</title>
+<style>
+:root{--bg:#0B0B12;--card:#131320;--el:#1B1B2E;--bd:#2B2B45;--v:#A855F7;--c:#22D3EE;--w:#F5F5FA;--m:#94A3B8}
+*{box-sizing:border-box;font-family:"Segoe UI",system-ui,-apple-system,sans-serif}
+body{margin:0;background:var(--bg);color:var(--w);padding:18px;max-width:1280px;margin-inline:auto}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--bd)}
+h1{margin:0;font-size:1.5rem;color:var(--c);letter-spacing:2px}
+.sub{font-size:.85rem;color:var(--v);font-weight:600}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:.95rem;color:var(--c);text-transform:uppercase;letter-spacing:.8px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+label{font-size:.85rem;color:var(--m)}
+input[type=range]{accent-color:var(--c);min-width:110px}
+select,button,input[type=number],input[type=text]{background:var(--el);color:var(--w);border:1px solid var(--bd);border-radius:6px;padding:7px 11px;font-size:.86rem}
+button{cursor:pointer}
+button.pri{background:var(--v);border:none;font-weight:600}
+button.pri:hover{background:#9333EA}
+button:hover{border-color:var(--v)}
+canvas{width:100%;background:#07070D;border:1px solid var(--bd);border-radius:8px;display:block}
+.badge{padding:3px 9px;border-radius:5px;font-size:.78rem;font-weight:700;background:var(--el);color:var(--m)}
+.badge.on-v{background:var(--v);color:var(--bg)}
+.badge.on-c{background:var(--c);color:var(--bg)}
+.mono{font-family:Consolas,monospace;font-size:.82rem;color:var(--m)}
+#serialLog{height:150px;overflow-y:auto;background:#07070D;border:1px solid var(--bd);border-radius:6px;padding:8px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>VYRA WEB STUDIO</h1>
+    <div class="sub">Visual Rhythm &amp; Audio — Feel Every Frequency</div>
+  </div>
+  <div class="row" style="margin:0">
+    <span id="stateBadge" class="badge on-c">SILENCE</span>
+    <span id="bpmBadge" class="badge">BPM: --</span>
+    <span id="beatBadge" class="badge">BEAT</span>
+    <span id="balBadge" class="badge">BAL: 0.00</span>
+    <button id="pwrBtn" class="pri" onclick="togglePower()">Power: ON</button>
+  </div>
+</header>
+
+<div class="card">
+  <h2>Audio Source &amp; Choreography</h2>
+  <div class="row">
+    <label>Source</label>
+    <select id="srcSel" onchange="onSourceChange()">
+      <option value="synth">Synthetic Stereo Signal</option>
+      <option value="file">Local Audio File (MP3 / WAV)</option>
+      <option value="mic">Microphone / Line-In</option>
+    </select>
+    <select id="synthSel">
+      <option value="alt">Alternating L/R Pulses</option>
+      <option value="left">Left Only</option>
+      <option value="right">Right Only</option>
+      <option value="pan_lr">Pan Left → Right</option>
+      <option value="equal">Equal Stereo Beat</option>
+      <option value="bass">Sub-Bass Pulse</option>
+      <option value="treble">Treble Tone</option>
+      <option value="silence">Silence</option>
+    </select>
+    <input id="fileInput" type="file" accept="audio/*" style="display:none" onchange="onFilePicked(this)">
+    <label>Mode</label>
+    <select id="modeSel">
+      <option value="auto">Automatic</option>
+      <option value="stereo">Stereo Spatial</option>
+      <option value="ambient">Ambient</option>
+      <option value="static">Static</option>
+      <option value="sleep">Sleep</option>
+    </select>
+    <label>Palette</label>
+    <select id="palSel">
+      <option value="purple_cyan">Purple &amp; Cyan</option>
+      <option value="cyberpunk">Cyberpunk</option>
+      <option value="electronic">Electronic</option>
+      <option value="sunset">Sunset</option>
+      <option value="ocean">Ocean</option>
+      <option value="green_purple">Green &amp; Purple</option>
+    </select>
+    <label><input id="swapLr" type="checkbox"> Swap L/R</label>
+    <label>Bright</label>
+    <input id="brightRange" type="range" min="10" max="255" value="210">
+  </div>
+</div>
+
+<div class="card">
+  <h2>Virtual LED Strips (Normalized Coordinates &amp; Dynamic Clusters)</h2>
+  <canvas id="stripCanvas" width="1200" height="170"></canvas>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>Stereo Spectrum &amp; L/R Balance</h2>
+    <canvas id="specCanvas" width="580" height="210"></canvas>
+  </div>
+
+  <div class="card">
+    <h2>Live LED Strip Length Calibration</h2>
+    <div class="row">
+      <select id="calOut"><option value="0">Output 1 (GPIO 18)</option><option value="1">Output 2 (GPIO 19)</option></select>
+      <button class="pri" onclick="calStart()">Start Calibration</button>
+      <button onclick="calSave()">Save</button>
+      <button onclick="calCancel()">Cancel</button>
+    </div>
+    <div class="row">
+      <label>Pixels: <strong id="calPxLbl">60</strong></label>
+      <input id="calSlider" type="range" min="1" max="900" value="60" style="flex:1" oninput="calSlide(+this.value)">
+      <button onclick="calStep(-10)">-10</button><button onclick="calStep(-1)">-1</button>
+      <button onclick="calStep(1)">+1</button><button onclick="calStep(10)">+10</button>
+    </div>
+    <div class="row">
+      <label><input id="calMarker" type="checkbox" checked> Red Endpoint Marker</label>
+      <button onclick="calColor(34,197,94)">Green</button>
+      <button onclick="calColor(239,68,68)">Red</button>
+      <button onclick="calColor(59,130,246)">Blue</button>
+      <button onclick="calColor(140,140,145)">Safe White</button>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>ESP32 Hardware Bridge — USB Serial (COM3) &amp; Wi-Fi WebSocket</h2>
+  <div class="row">
+    <button class="pri" onclick="connectSerial()">Connect USB Serial (COM3)</button>
+    <button onclick="disconnectSerial()">Disconnect USB</button>
+    <input id="wsUrl" type="text" value="ws://192.168.4.1/ws" style="min-width:210px">
+    <button onclick="connectWs()">Connect Wi-Fi WS</button>
+    <span id="connStatus" class="mono">Status: Disconnected (Simulation running locally)</span>
+  </div>
+  <div id="serialLog" class="mono"></div>
+</div>
+
+<script>
+const PALETTES={
+  purple_cyan:[[168,85,247],[34,211,238],[245,245,250],[124,58,237]],
+  cyberpunk:[[255,0,128],[0,245,255],[168,85,247],[255,215,0]],
+  electronic:[[34,211,238],[59,130,246],[139,92,246],[236,72,153]],
+  sunset:[[251,146,60],[244,63,94],[168,85,247],[253,224,71]],
+  ocean:[[14,165,233],[34,211,238],[20,184,166],[99,102,241]],
+  green_purple:[[34,197,94],[168,85,247],[16,185,129],[192,132,252]]
+};
+
+let power=true, outputs=[{px:60,prev:60},{px:60,prev:60}];
+let cal={active:false,out:0,px:60,color:[34,197,94]};
+let clusters=[], colorCursor=0, prevE=0, lastBeat=0;
+let audioCtx=null, anL=null, anR=null, fileEl=null, micStream=null;
+let serialPort=null, serialReader=null, serialWriter=null, ws=null;
+
+function logMsg(m){
+  const el=document.getElementById('serialLog');
+  el.textContent+=m+'\n';
+  if(el.textContent.length>8000) el.textContent=el.textContent.slice(-6000);
+  el.scrollTop=el.scrollHeight;
+}
+
+function togglePower(){
+  power=!power;
+  pwrBtn.textContent='Power: '+(power?'ON':'OFF');
+  sendHw({type:'set_power',on:power});
+}
+
+function onSourceChange(){
+  const v=srcSel.value;
+  fileInput.style.display=(v==='file')?'inline-block':'none';
+  synthSel.style.display=(v==='synth')?'inline-block':'none';
+  if(v==='mic') startMic();
+}
+
+function ensureAudio(){
+  if(!audioCtx){
+    audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  }
+  if(audioCtx.state==='suspended') audioCtx.resume();
+}
+
+function onFilePicked(inp){
+  if(!inp.files||!inp.files[0]) return;
+  ensureAudio();
+  if(fileEl){fileEl.pause();}
+  fileEl=new Audio(URL.createObjectURL(inp.files[0]));
+  fileEl.loop=true;
+  const src=audioCtx.createMediaElementSource(fileEl);
+  const split=audioCtx.createChannelSplitter(2);
+  anL=audioCtx.createAnalyser(); anL.fftSize=512;
+  anR=audioCtx.createAnalyser(); anR.fftSize=512;
+  src.connect(split);
+  split.connect(anL,0);
+  split.connect(anR,1);
+  src.connect(audioCtx.destination);
+  fileEl.play();
+}
+
+async function startMic(){
+  try{
+    ensureAudio();
+    micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false}});
+    const src=audioCtx.createMediaStreamSource(micStream);
+    const split=audioCtx.createChannelSplitter(2);
+    anL=audioCtx.createAnalyser(); anL.fftSize=512;
+    anR=audioCtx.createAnalyser(); anR.fftSize=512;
+    src.connect(split);
+    split.connect(anL,0);
+    split.connect(anR,1);
+  }catch(e){logMsg('[Audio] Mic error: '+e.message); srcSel.value='synth'; onSourceChange();}
+}
+
+function sampleSynth(t){
+  const s=synthSel.value;
+  let l=0,r=0,bands=new Array(16).fill(0);
+  if(s==='silence') return {l:0,r:0,bands};
+  if(s==='left'){l=0.7;bands[3]=0.7;bands[4]=0.5;}
+  else if(s==='right'){r=0.7;bands[3]=0.7;bands[4]=0.5;}
+  else if(s==='pan_lr'){const p=(t%4)/4;l=Math.cos(p*Math.PI/2)*0.7;r=Math.sin(p*Math.PI/2)*0.7;bands[4]=0.6;}
+  else if(s==='alt'){const b=Math.floor(t*2),ph=t*2-b,e=Math.exp(-ph*6)*0.85;if(b%2===0)l=e;else r=e;bands[2]=e;bands[8]=e*0.5;}
+  else if(s==='equal'){const e=0.25+0.65*Math.pow(Math.max(0,Math.sin(t*Math.PI*2)),4);l=e;r=e;bands[1]=e;bands[7]=e*0.6;}
+  else if(s==='bass'){const e=Math.sin(t*12)>0?0.8:0.2;l=e;r=e;bands[0]=e;bands[1]=e*0.9;}
+  else if(s==='treble'){l=0.5;r=0.5;bands[13]=0.8;bands[14]=0.75;}
+  return {l,r,bands};
+}
+
+function readAudioFrame(now){
+  const v=srcSel.value;
+  if(v==='synth'||!anL||!anR) return sampleSynth(now*0.001);
+  const fL=new Uint8Array(anL.frequencyBinCount), fR=new Uint8Array(anR.frequencyBinCount);
+  anL.getByteFrequencyData(fL); anR.getByteFrequencyData(fR);
+  let sumL=0,sumR=0;
+  for(let i=0;i<fL.length;i++){sumL+=fL[i]*fL[i];sumR+=fR[i]*fR[i];}
+  const l=Math.min(1,Math.sqrt(sumL/fL.length)/180);
+  const r=Math.min(1,Math.sqrt(sumR/fR.length)/180);
+  const bands=[];
+  const step=Math.floor(fL.length/16);
+  for(let b=0;b<16;b++){
+    let s=0;for(let k=0;k<step;k++) s+=(fL[b*step+k]+fR[b*step+k])*0.5;
+    bands.push(Math.min(1,(s/step)/200));
+  }
+  return {l,r,bands};
+}
+
+function samplePalette(t){
+  const pal=PALETTES[palSel.value]||PALETTES.purple_cyan;
+  const p=(t%1)*pal.length, i0=Math.floor(p)%pal.length, i1=(i0+1)%pal.length, f=p-Math.floor(p);
+  return [
+    Math.round(pal[i0][0]+(pal[i1][0]-pal[i0][0])*f),
+    Math.round(pal[i0][1]+(pal[i1][1]-pal[i0][1])*f),
+    Math.round(pal[i0][2]+(pal[i1][2]-pal[i0][2])*f)
+  ];
+}
+
+function calStart(){
+  const o=+calOut.value;
+  cal.active=true; cal.out=o; cal.px=outputs[o].px; outputs[o].prev=outputs[o].px;
+  calSlider.value=cal.px; calPxLbl.textContent=cal.px;
+  sendHw({type:'calibration_start',output_id:o});
+}
+function calSlide(v){
+  cal.px=Math.max(1,Math.min(900,v)); calPxLbl.textContent=cal.px;
+  if(cal.active){outputs[cal.out].px=cal.px; sendHw({type:'calibration_length',output_id:cal.out,pixel_count:cal.px,endpoint_marker:calMarker.checked});}
+}
+function calStep(d){const v=Math.max(1,Math.min(900,+calSlider.value+d));calSlider.value=v;calSlide(v);}
+function calColor(r,g,b){cal.color=[r,g,b]; sendHw({type:'calibration_color',output_id:cal.out,r,g,b});}
+function calSave(){outputs[cal.out].px=cal.px; cal.active=false; sendHw({type:'calibration_save',output_id:cal.out});}
+function calCancel(){outputs[cal.out].px=outputs[cal.out].prev; cal.active=false; sendHw({type:'calibration_cancel',output_id:cal.out});}
+
+async function connectSerial(){
+  if(!('serial' in navigator)){logMsg('[USB] Web Serial requires Chrome or Edge on localhost/https.'); return;}
+  try{
+    serialPort=await navigator.serial.requestPort();
+    await serialPort.open({baudRate:115200});
+    connStatus.textContent='Status: Connected via USB Serial (COM)';
+    logMsg('[USB] Serial port opened @ 115200 baud');
+    serialWriter=serialPort.writable.getWriter();
+    const dec=new TextDecoderStream();
+    serialPort.readable.pipeTo(dec.writable);
+    serialReader=dec.readable.getReader();
+    let buf='';
+    while(true){
+      const {value,done}=await serialReader.read();
+      if(done) break;
+      buf+=value;
+      const lines=buf.split('\n'); buf=lines.pop();
+      for(const ln of lines){if(ln.trim()) logMsg(ln.trim());}
+    }
+  }catch(e){logMsg('[USB] '+e.message);}
+}
+async function disconnectSerial(){
+  try{if(serialReader)await serialReader.cancel(); if(serialWriter)serialWriter.releaseLock(); if(serialPort)await serialPort.close();}catch(_){}
+  serialPort=null; connStatus.textContent='Status: Disconnected';
+}
+function connectWs(){
+  try{
+    ws=new WebSocket(wsUrl.value);
+    ws.onopen=()=>{connStatus.textContent='Status: Connected to '+wsUrl.value; logMsg('[WS] Connected');};
+    ws.onmessage=e=>logMsg(e.data);
+    ws.onclose=()=>{connStatus.textContent='Status: WS Closed';};
+  }catch(e){logMsg('[WS] '+e.message);}
+}
+function sendHw(obj){
+  const s=JSON.stringify(obj);
+  if(ws&&ws.readyState===1) ws.send(s);
+  if(serialWriter){serialWriter.write(new TextEncoder().encode(s+'\n')).catch(()=>{});}
+}
+
+function tick(now){
+  requestAnimationFrame(tick);
+  const {l,r,bands}=readAudioFrame(now);
+  const left=swapLr.checked?r:l, right=swapLr.checked?l:r;
+  const silent=Math.max(left,right)<0.03;
+  const bal=silent?0:(right-left)/(right+left+1e-6);
+  const energy=Math.sqrt(0.5*(left*left+right*right));
+  const beat=!silent && energy>prevE*1.35+0.08 && (now-lastBeat>240);
+  if(beat) lastBeat=now;
+  prevE=0.75*prevE+0.25*energy;
+
+  stateBadge.textContent=silent?'SILENCE':(energy>0.55?'HIGH_ENERGY':(energy>0.25?'MEDIUM_ENERGY':'CALM'));
+  balBadge.textContent='BAL: '+(bal>=0?'+':'')+bal.toFixed(2);
+  beatBadge.className='badge'+(beat?' on-v':'');
+
+  const mode=modeSel.value;
+  if(!power||mode==='sleep') clusters=[];
+  else if(mode==='ambient'&&clusters.length<3){
+    clusters.push({out:0,pos:0.5,w:0.22,col:samplePalette(now*0.0002),age:0,life:2200,vel:0.06});
+    clusters.push({out:1,pos:0.5,w:0.22,col:samplePalette(now*0.0002+0.4),age:0,life:2200,vel:-0.06});
+  }else if(beat||(energy>0.12&&clusters.length<2)){
+    colorCursor=(colorCursor+0.17)%1;
+    const pos=mode==='stereo'?(0.5+0.4*bal):(0.5+0.35*bal);
+    for(let o=0;o<2;o++){
+      clusters.push({out:o,pos,w:0.12+0.2*energy,col:samplePalette(colorCursor+o*0.3),age:0,life:480,vel:0});
+    }
+  }
+  clusters=clusters.filter(c=>{c.age+=16;c.pos=Math.max(0.05,Math.min(0.95,c.pos+c.vel*0.016));return c.age<c.life;});
+
+  drawStrips();
+  drawSpectrum(left,right,bal,bands);
+}
+
+function drawStrips(){
+  const cv=stripCanvas, ctx=cv.getContext('2d'), w=cv.width, h=cv.height;
+  ctx.fillStyle='#07070D'; ctx.fillRect(0,0,w,h);
+  const bright=+brightRange.value/255;
+  for(let o=0;o<2;o++){
+    const n=outputs[o].px, y=o===0?52:124;
+    ctx.fillStyle='#94A3B8'; ctx.font='12px Segoe UI';
+    ctx.fillText(`Output ${o+1} (GPIO ${18+o}) — ${n} px${cal.active&&cal.out===o?' [CALIBRATING]':''}`,16,y-22);
+    const step=(w-40)/n, rad=Math.max(2,Math.min(8,step*0.38));
+    for(let i=0;i<n;i++){
+      let cr=18,cg=18,cb=30;
+      if(cal.active&&cal.out===o){
+        if(i===n-1&&calMarker.checked){cr=239;cg=40;cb=40;}
+        else{cr=cal.color[0]*0.55;cg=cal.color[1]*0.55;cb=cal.color[2]*0.55;}
+      }else if(power&&modeSel.value!=='sleep'){
+        if(modeSel.value==='static'){cr=168*bright;cg=85*bright;cb=247*bright;}
+        else{
+          for(const c of clusters){
+            if(c.out!==o) continue;
+            const center=c.pos*(n-1), hw=Math.max(1,c.w*n*0.5), d=Math.abs(i-center)/hw;
+            if(d<=1){const f=(1-d*d*0.65)*bright*(1-c.age/c.life); cr+=c.col[0]*f; cg+=c.col[1]*f; cb+=c.col[2]*f;}
+          }
+        }
+      }
+      ctx.fillStyle=`rgb(${Math.min(255,cr)|0},${Math.min(255,cg)|0},${Math.min(255,cb)|0})`;
+      ctx.beginPath(); ctx.arc(20+(i+0.5)*step,y,rad,0,Math.PI*2); ctx.fill();
+    }
+  }
+}
+
+function drawSpectrum(l,r,bal,bands){
+  const cv=specCanvas, ctx=cv.getContext('2d'), w=cv.width, h=cv.height;
+  ctx.fillStyle='#07070D'; ctx.fillRect(0,0,w,h);
+  // L/R RMS bars
+  ctx.fillStyle='#A855F7'; ctx.fillRect(14,16,l*240,14);
+  ctx.fillStyle='#22D3EE'; ctx.fillRect(14,36,r*240,14);
+  ctx.fillStyle='#F5F5FA'; ctx.font='11px monospace';
+  ctx.fillText(`L ${l.toFixed(2)}`,264,27); ctx.fillText(`R ${r.toFixed(2)}`,264,47);
+  // 16-band spectrum
+  const bw=(w-28)/16;
+  for(let i=0;i<16;i++){
+    const bh=Math.max(3,bands[i]*(h-90));
+    ctx.fillStyle=i<5?'#A855F7':(i<11?'#22D3EE':'#F5F5FA');
+    ctx.fillRect(14+i*bw+2,h-26-bh,bw-4,bh);
+  }
+  // Balance needle
+  ctx.strokeStyle='#2B2B45'; ctx.beginPath(); ctx.moveTo(14,h-12); ctx.lineTo(w-14,h-12); ctx.stroke();
+  ctx.fillStyle=bal>=0?'#22D3EE':'#A855F7';
+  ctx.beginPath(); ctx.arc(w*0.5+bal*(w*0.42),h-12,5,0,Math.PI*2); ctx.fill();
+}
+
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

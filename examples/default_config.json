@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "device_name": "VYRA Core",
+  "power": true,
+  "global_brightness": 160,
+  "max_current_ma": 2500,
+  "reduced_flashing": false,
+  "audio": {
+    "source": "bluetooth",
+    "sensitivity": 1.0,
+    "noise_gate": 0.008,
+    "adaptive_gain": true,
+    "sync_delay_bt_ms": 0,
+    "sync_delay_aux_ms": 0
+  },
+  "stereo": {
+    "enabled": true,
+    "separation": 0.85,
+    "smoothing": 0.65,
+    "sensitivity": 1.0,
+    "swap_lr": false,
+    "center_illumination": 0.5,
+    "mapping_mode": "auto_choreography",
+    "left_zone_end": 0.5,
+    "right_zone_start": 0.5
+  },
+  "outputs": [
+    {
+      "id": 0,
+      "name": "Left / Main Strip",
+      "enabled": true,
+      "gpio": 18,
+      "pixel_count": 30,
+      "pixels_per_meter": 60,
+      "chipset": "WS2812B",
+      "color_order": "GRB",
+      "reversed": false,
+      "brightness": 255,
+      "max_current_ma": 1500,
+      "pixel_offset": 0,
+      "grouping": 1,
+      "spacing": 0
+    },
+    {
+      "id": 1,
+      "name": "Right / Secondary Strip",
+      "enabled": true,
+      "gpio": 19,
+      "pixel_count": 30,
+      "pixels_per_meter": 60,
+      "chipset": "WS2812B",
+      "color_order": "GRB",
+      "reversed": false,
+      "brightness": 255,
+      "max_current_ma": 1500,
+      "pixel_offset": 0,
+      "grouping": 1,
+      "spacing": 0
+    }
+  ],
+  "effects": {
+    "operating_mode": "automatic",
+    "palette": "purple_cyan",
+    "intensity": 0.8,
+    "auto_palette": true,
+    "static_color": [168, 85, 247]
+  },
+  "network": {
+    "ap_ssid": "VYRA-Setup",
+    "sta_ssid": "",
+    "ble_enabled": true
+  }
+}

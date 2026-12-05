@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vyra.local/schemas/vyra_config.schema.json",
+  "title": "VYRA Controller Configuration",
+  "type": "object",
+  "required": ["schema_version", "device_name", "audio", "stereo", "outputs", "effects", "network"],
+  "properties": {
+    "schema_version": { "type": "integer", "minimum": 1, "default": 1 },
+    "device_name": { "type": "string", "minLength": 1, "maxLength": 32, "default": "VYRA Core" },
+    "power": { "type": "boolean", "default": true },
+    "global_brightness": { "type": "integer", "minimum": 0, "maximum": 255, "default": 160 },
+    "max_current_ma": { "type": "integer", "minimum": 250, "maximum": 30000, "default": 2500 },
+    "reduced_flashing": { "type": "boolean", "default": false },
+    "audio": {
+      "type": "object",
+      "required": ["source", "sensitivity", "noise_gate", "sync_delay_bt_ms", "sync_delay_aux_ms"],
+      "properties": {
+        "source": { "type": "string", "enum": ["bluetooth", "aux", "lighting_only", "synth"] },
+        "sensitivity": { "type": "number", "minimum": 0.1, "maximum": 5.0, "default": 1.0 },
+        "noise_gate": { "type": "number", "minimum": 0.0, "maximum": 0.2, "default": 0.008 },
+        "adaptive_gain": { "type": "boolean", "default": true },
+        "sync_delay_bt_ms": { "type": "integer", "minimum": 0, "maximum": 500, "default": 0 },
+        "sync_delay_aux_ms": { "type": "integer", "minimum": 0, "maximum": 500, "default": 0 }
+      }
+    },
+    "stereo": {
+      "type": "object",
+      "required": ["enabled", "separation", "smoothing", "swap_lr", "mapping_mode"],
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "separation": { "type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.85 },
+        "smoothing": { "type": "number", "minimum": 0.0, "maximum": 0.99, "default": 0.65 },
+        "sensitivity": { "type": "number", "minimum": 0.2, "maximum": 3.0, "default": 1.0 },
+        "swap_lr": { "type": "boolean", "default": false },
+        "center_illumination": { "type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.5 },
+        "mapping_mode": {
+          "type": "string",
+          "enum": [
+            "dual_output_split",
+            "single_strip_zones",
+            "both_strips_zoned",
+            "custom_geometry",
+            "combined_mono",
+            "auto_choreography"
+          ],
+          "default": "auto_choreography"
+        },
+        "left_zone_end": { "type": "number", "minimum": 0.1, "maximum": 0.9, "default": 0.5 },
+        "right_zone_start": { "type": "number", "minimum": 0.1, "maximum": 0.9, "default": 0.5 }
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["id", "enabled", "gpio", "pixel_count", "chipset", "color_order"],
+        "properties": {
+          "id": { "type": "integer", "minimum": 0, "maximum": 3 },
+          "name": { "type": "string", "maxLength": 32 },
+          "enabled": { "type": "boolean", "default": true },
+          "gpio": { "type": "integer", "minimum": 0, "maximum": 39 },
+          "pixel_count": { "type": "integer", "minimum": 1, "maximum": 900, "default": 30 },
+          "pixels_per_meter": { "type": "integer", "minimum": 1, "maximum": 300, "default": 60 },
+          "chipset": { "type": "string", "enum": ["WS2812B", "WS2815", "SK6812", "WS2811"], "default": "WS2812B" },
+          "color_order": { "type": "string", "enum": ["GRB", "RGB", "BRG", "RBG", "GBR", "BGR"], "default": "GRB" },
+          "reversed": { "type": "boolean", "default": false },
+          "brightness": { "type": "integer", "minimum": 0, "maximum": 255, "default": 255 },
+          "max_current_ma": { "type": "integer", "minimum": 100, "maximum": 15000, "default": 1500 },
+          "pixel_offset": { "type": "integer", "minimum": 0, "maximum": 100, "default": 0 },
+          "grouping": { "type": "integer", "minimum": 1, "maximum": 16, "default": 1 },
+          "spacing": { "type": "integer", "minimum": 0, "maximum": 16, "default": 0 }
+        }
+      }
+    },
+    "effects": {
+      "type": "object",
+      "properties": {
+        "operating_mode": {
+          "type": "string",
+          "enum": [
+            "automatic", "concert", "vibe", "rave", "bass", "spectrum",
+            "stereo", "ambient", "static", "animated", "sleep", "calibration"
+          ],
+          "default": "automatic"
+        },
+        "palette": {
+          "type": "string",
+          "enum": [
+            "cyberpunk", "electronic", "neon", "concert", "ocean",
+            "sunset", "warm", "minimal", "purple_cyan", "green_purple"
+          ],
+          "default": "purple_cyan"
+        },
+        "intensity": { "type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.8 },
+        "auto_palette": { "type": "boolean", "default": true },
+        "static_color": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 255 }, "minItems": 3, "maxItems": 3 }
+      }
+    },
+    "network": {
+      "type": "object",
+      "properties": {
+        "ap_ssid": { "type": "string", "default": "VYRA-Setup" },
+        "sta_ssid": { "type": "string", "default": "" },
+        "ble_enabled": { "type": "boolean", "default": true }
+      }
+    }
+  }
+}

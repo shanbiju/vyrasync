@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vyra.local/schemas/telemetry.schema.json",
+  "title": "VYRA Real-Time Audio & Choreography Telemetry",
+  "type": "object",
+  "required": ["type", "ts_ms", "left_rms", "right_rms", "balance", "bpm", "music_state", "bands"],
+  "properties": {
+    "type": { "type": "string", "const": "telemetry" },
+    "ts_ms": { "type": "integer", "minimum": 0 },
+    "sample_rate_hz": { "type": "integer", "minimum": 8000, "maximum": 96000 },
+    "left_rms": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "right_rms": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "left_peak": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "right_peak": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "balance": { "type": "number", "minimum": -1.0, "maximum": 1.0 },
+    "pan_velocity": { "type": "number", "minimum": -10.0, "maximum": 10.0 },
+    "bpm": { "type": "number", "minimum": 0.0, "maximum": 300.0 },
+    "beat": { "type": "boolean" },
+    "onset": { "type": "boolean" },
+    "left_onset": { "type": "boolean" },
+    "right_onset": { "type": "boolean" },
+    "music_state": {
+      "type": "string",
+      "enum": [
+        "SILENCE", "CALM", "LOW_ENERGY", "MEDIUM_ENERGY", "HIGH_ENERGY",
+        "BASS_DOMINANT", "MELODY_DOMINANT", "PERCUSSION_DOMINANT",
+        "BUILDUP", "DROP", "BREAKDOWN"
+      ]
+    },
+    "bands": {
+      "type": "array",
+      "minItems": 16,
+      "maxItems": 32,
+      "items": { "type": "number", "minimum": 0.0, "maximum": 1.0 }
+    },
+    "active_clusters": { "type": "integer", "minimum": 0, "maximum": 32 },
+    "fps": { "type": "number", "minimum": 0.0 },
+    "free_heap": { "type": "integer", "minimum": 0 }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vyra.local/schemas/room_layout.schema.json",
+  "title": "VYRA Spatial Room Layout",
+  "type": "object",
+  "required": ["preset", "segments"],
+  "properties": {
+    "preset": {
+      "type": "string",
+      "enum": [
+        "two_separate_strips",
+        "tv_rectangle",
+        "u_shaped_wall",
+        "full_wall_perimeter",
+        "ceiling_perimeter",
+        "vertical_strips",
+        "horizontal_strips",
+        "custom_path"
+      ]
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "output_id", "start_px", "end_px", "x1", "y1", "x2", "y2", "zone"],
+        "properties": {
+          "id": { "type": "integer", "minimum": 0 },
+          "output_id": { "type": "integer", "minimum": 0, "maximum": 3 },
+          "start_px": { "type": "integer", "minimum": 0 },
+          "end_px": { "type": "integer", "minimum": 0 },
+          "x1": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+          "y1": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+          "x2": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+          "y2": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+          "zone": { "type": "string", "enum": ["left", "right", "center", "full"] },
+          "reversed": { "type": "boolean", "default": false }
+        }
+      }
+    }
+  }
+}

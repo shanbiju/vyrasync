@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>VYRA Core</title>
+<style>
+:root{--bg:#0B0B12;--card:#131320;--el:#1B1B2E;--bd:#2B2B45;--v:#A855F7;--c:#22D3EE;--w:#F5F5FA;--m:#94A3B8}
+*{box-sizing:border-box;font-family:system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--w);padding:12px;max-width:680px;margin-inline:auto}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+h1{margin:0;font-size:1.2rem;color:var(--c);letter-spacing:2px}
+.sub{font-size:.76rem;color:var(--v);font-weight:600}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:10px}
+.card h2{margin:0 0 8px;font-size:.82rem;color:var(--c);text-transform:uppercase;letter-spacing:.7px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+label{font-size:.82rem;color:var(--m)}
+input[type=range]{flex:1;min-width:110px;accent-color:var(--c);height:24px}
+select,button{background:var(--el);color:var(--w);border:1px solid var(--bd);border-radius:7px;padding:8px 11px;font-size:.86rem;cursor:pointer}
+button.pri{background:var(--v);border:none;font-weight:600}
+.meter{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bar-bg{height:10px;background:var(--el);border-radius:5px;overflow:hidden}
+.bar-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--v),var(--c))}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.pill{background:var(--el);border:1px solid var(--bd);border-radius:6px;padding:3px 8px;font-size:.75rem;font-family:monospace}
+.pill.beat{background:var(--v);color:var(--bg);font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>VYRA CORE</h1><div class="sub" id="connSub">Connecting...</div></div>
+  <button id="pwrBtn" class="pri" onclick="togglePower()">Power: ON</button>
+</header>
+
+
+
+<div class="card">
+  <h2>Mode &amp; Stereo</h2>
+  <div class="row">
+    <label>Mode</label>
+    <select id="modeSel" onchange="send({type:'set_mode',mode:this.value})">
+      <option value="automatic">Automatic</option><option value="concert">Concert</option>
+      <option value="vibe">Vibe</option><option value="rave">Rave</option>
+      <option value="bass">Bass</option><option value="stereo">Stereo</option>
+      <option value="ambient">Ambient</option><option value="animated">No-Audio Patterns</option><option value="static">Static</option>
+      <option value="sleep">Sleep</option>
+    </select>
+    <label>Bright</label>
+    <input id="brRange" type="range" min="0" max="255" value="160" style="width:90px" oninput="send({type:'set_brightness',brightness:+this.value,persist:false},1)" onchange="send({type:'set_brightness',brightness:+this.value,persist:true})">
+    <label>Intensity</label>
+    <input id="inRange" type="range" min="10" max="255" value="200" style="width:90px" oninput="send({type:'set_intensity',intensity:+this.value,persist:false},1)" onchange="send({type:'set_intensity',intensity:+this.value,persist:true})">
+  </div>
+  <div class="row" style="margin-top:8px">
+    <label>Pattern (No Audio)</label>
+    <select id="animPat" onchange="sendAnim(true)">
+      <option value="255">Auto Cycle (All 23 Patterns)</option>
+      <option value="0">Rainbow Cycle</option>
+      <option value="1">Colorwipe</option>
+      <option value="2">Theater Chase</option>
+      <option value="3">Comet / Sinelon</option>
+      <option value="4">Twinklefox</option>
+      <option value="5">Juggle</option>
+      <option value="6">Larson Scanner</option>
+      <option value="7">Fire 2012</option>
+      <option value="8">Fireworks</option>
+      <option value="9">Meteor Rain</option>
+      <option value="10">Ripple</option>
+      <option value="11">Candle Flicker</option>
+      <option value="12">Strobe / Sparkle</option>
+      <option value="13">Breathing Pulse</option>
+      <option value="14">Alternating Sections</option>
+      <option value="15">Warm Festive Glow</option>
+      <option value="16">Bouncing Balls</option>
+      <option value="17">Plasma / Flow</option>
+      <option value="18">Rainbow Glitter</option>
+      <option value="19">Center VU / Gravimeter</option>
+      <option value="20">Pacifica Ocean</option>
+      <option value="21">Color Waves</option>
+      <option value="22">Dissolve / Sparkle Fade</option>
+    </select>
+    <label>Speed</label>
+    <input id="animSpd" type="range" min="5" max="200" value="50" style="width:80px" oninput="sendAnim(false)" onchange="sendAnim(true)">
+    <label>Hold (<span id="holdV">10</span>s)</label>
+    <input id="holdRng" type="range" min="3" max="60" value="10" style="width:80px" oninput="holdV.textContent=this.value;sendHold(false)" onchange="sendHold(true)">
+    <label><input id="animAr" type="checkbox" checked onchange="sendAnim(true)"> Music React</label>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <label>Presets</label>
+    <button onclick="loadPre(0)">P1</button>
+    <button onclick="loadPre(1)">P2</button>
+    <button onclick="loadPre(2)">P3</button>
+    <button onclick="loadPre(3)">P4</button>
+    <select id="preSlot" style="width:65px"><option value="0">P1</option><option value="1">P2</option><option value="2">P3</option><option value="3">P4</option></select>
+    <button class="pri" onclick="send({type:'save_preset',slot:+preSlot.value})">Save Preset</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <label>Colour</label>
+    <select id="palSel" onchange="send({type:'set_palette',palette:+this.value})">
+      <option value="-1">Auto (From Music)</option>
+      <option value="0">Purple &amp; Cyan</option>
+      <option value="1">Cyberpunk</option>
+      <option value="2">Electronic</option>
+      <option value="3">Neon</option>
+      <option value="4">Concert</option>
+      <option value="5">Ocean</option>
+      <option value="6">Sunset</option>
+      <option value="7">Warm</option>
+      <option value="8">Minimal</option>
+      <option value="9">Green &amp; Purple</option>
+    </select>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <label>Static</label>
+    <input id="stCol" type="color" value="#a855f7" oninput="setStaticHex(this.value,false)" onchange="setStaticHex(this.value,true)">
+    <button onclick="setStatic(255,200,130)">Warm W</button>
+    <button onclick="setStatic(220,235,255)">Cool W</button>
+    <button onclick="setStatic(175,80,255)">Violet</button>
+    <button onclick="setStatic(0,220,255)">Cyan</button>
+    <button onclick="setStatic(255,60,180)">Pink</button>
+    <button onclick="setStatic(255,35,60)">Red</button>
+    <button onclick="setStatic(40,255,110)">Green</button>
+    <button onclick="setStatic(40,110,255)">Blue</button>
+  </div>
+  <div class="row">
+    <label>Delay (<span id="dlVal">0</span> ms)</label>
+    <input id="dlRange" type="range" min="0" max="500" value="0" oninput="dlVal.textContent=this.value;send({type:'set_delay',delay_ms:+this.value,persist:false},1)" onchange="send({type:'set_delay',delay_ms:+this.value,persist:true})">
+  </div>
+  <div class="row">
+    <label><input id="stEn" type="checkbox" checked onchange="sendStereo(1)"> Stereo</label>
+    <label><input id="stSw" type="checkbox" onchange="sendStereo(1)"> Swap L/R</label>
+    <label><input id="sfFl" type="checkbox" onchange="sendStereo(1)"> Safe Flash</label>
+    <label>Sep</label>
+    <input id="stSep" type="range" min="0" max="100" value="85" oninput="sendStereo(0)" onchange="sendStereo(1)">
+  </div>
+  <div class="row" style="margin-top:8px">
+    <label>Stereo Mode</label>
+    <select id="stMode" onchange="sendStereo(1)">
+      <option value="5">Auto Choreography</option>
+      <option value="0">Dual Output Split</option>
+      <option value="1">Single Strip Zones</option>
+      <option value="2">Both Strips Zoned</option>
+      <option value="4">Combined Mono</option>
+    </select>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Per-Pin Output Control (Main + 5 Star Arms)</h2>
+  <div id="pinsBox"></div>
+</div>
+
+<div class="card">
+  <h2>Live Strip &amp; Colour Calibration</h2>
+  <div class="row">
+    <select id="calOut" onchange="syncStatus()">
+      <option value="0">Output 1 (D5 / GPIO 5)</option>
+      <option value="1">Star Arm 1 (D19 / GPIO 19)</option>
+      <option value="2">Star Arm 2 (D18 / GPIO 18)</option>
+      <option value="3">Star Arm 3 (D21 / GPIO 21)</option>
+      <option value="4">Star Arm 4 (D22 / GPIO 22)</option>
+      <option value="5">Star Arm 5 (D23 / GPIO 23)</option>
+    </select>
+    <button class="pri" onclick="send({type:'calibration_start',output_id:+calOut.value})">Start</button>
+    <button onclick="send({type:'calibration_save',output_id:+calOut.value})">Save</button>
+    <button onclick="send({type:'calibration_cancel',output_id:+calOut.value})">Cancel</button>
+  </div>
+  <div class="row">
+    <label>Pixels: <strong id="pxVal">30</strong></label>
+    <input id="pxSlider" type="range" min="1" max="600" value="30" oninput="onCalSlide(+this.value)">
+    <button onclick="stepPx(-1)">-1</button><button onclick="stepPx(1)">+1</button>
+    <label><input id="epChk" type="checkbox" checked> Endpoint</label>
+  </div>
+  <div class="row">
+    <button onclick="calColor(34,197,94)">Green</button>
+    <button onclick="calColor(239,68,68)">Red</button>
+    <button onclick="calColor(59,130,246)">Blue</button>
+    <button onclick="calColor(140,140,145)">White</button>
+  </div>
+  <div class="row">
+    <label>Colour Order</label>
+    <select id="colOrd" onchange="send({type:'set_color_order',output_id:+calOut.value,color_order:+this.value})">
+      <option value="0">GRB</option><option value="1">RGB</option><option value="2">BRG</option>
+      <option value="3">RBG</option><option value="4">GBR</option><option value="5">BGR</option>
+    </select>
+    <button onclick="send({type:'toggle_reverse',output_id:+calOut.value})">Reverse</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <label>Config</label>
+    <button onclick="exportCfg()">Export JSON</button>
+    <button onclick="impFile.click()">Import JSON</button>
+    <input id="impFile" type="file" accept=".json" style="display:none" onchange="importCfg(this.files[0])">
+  </div>
+</div>
+
+<script>
+const PINS=['Pin 1 (D5)','Star Arm 1 (D19)','Star Arm 2 (D18)','Star Arm 3 (D21)','Star Arm 4 (D22)','Star Arm 5 (D23)'];
+pinsBox.innerHTML=PINS.map((lbl,i)=>`<div class="row" style="margin-top:6px">
+  <label><input id="en${i}" type="checkbox" checked onchange="send({type:'set_output_enabled',output_id:${i},enabled:this.checked})"> ${lbl}</label>
+  <select id="fq${i}" onchange="send({type:'set_output_freq',output_id:${i},freq_zone:+this.value})">
+    <option value="0">Full</option><option value="1">Bass</option><option value="2">Vocals / Talk</option><option value="3">Treble</option>
+  </select>
+  <label>Br (<span id="br${i}V">255</span>)</label>
+  <input id="br${i}" type="range" min="0" max="255" value="255" style="width:90px" oninput="sendOutBr(${i},+this.value,false)" onchange="sendOutBr(${i},+this.value,true)">
+  <label><input id="sol${i}" type="checkbox" onchange="sendOutSol(${i},true)"> Solid</label>
+  <input id="sc${i}" type="color" value="${i===0?'#a855f7':'#00d4ff'}" oninput="sendOutSol(${i},false)" onchange="sendOutSol(${i},true)">
+  <label><input id="st${i}" type="checkbox" ${i>=1?'checked':''} onchange="send({type:'set_output_star',output_id:${i},is_star:this.checked})"> &#9733; Star</label>
+</div>`).join('');
+let ws, power=true, lastSlide=0, lastSend=0;
+async function syncStatus(){
+  try{
+    const r=await fetch('/api/status');if(!r.ok)return;
+    const s=await r.json();
+    power=!!s.power;pwrBtn.textContent='Power: '+(power?'ON':'OFF');
+    if(s.mode)modeSel.value=s.mode;
+    if(typeof s.palette==='number')palSel.value=s.palette;
+    if(typeof s.anim_pattern==='number')animPat.value=s.anim_pattern;
+    if(typeof s.anim_speed==='number')animSpd.value=s.anim_speed;
+    if(typeof s.pattern_hold_sec==='number'){holdRng.value=s.pattern_hold_sec;holdV.textContent=s.pattern_hold_sec;}
+    if(typeof s.anim_audio_react==='boolean')animAr.checked=s.anim_audio_react;
+    if(s.static_col)stCol.value=s.static_col;
+    if(typeof s.brightness==='number')brRange.value=s.brightness;
+    if(typeof s.intensity==='number')inRange.value=s.intensity;
+    if(typeof s.delay_ms==='number'){dlRange.value=s.delay_ms;dlVal.textContent=s.delay_ms;}
+    if(typeof s.stereo_enabled==='boolean')stEn.checked=s.stereo_enabled;
+    if(typeof s.swap_lr==='boolean')stSw.checked=s.swap_lr;
+    if(typeof s.reduced_flashing==='boolean')sfFl.checked=s.reduced_flashing;
+    if(typeof s.stereo_mode==='number')stMode.value=s.stereo_mode;
+    if(typeof s.stereo_separation==='number')stSep.value=Math.round(s.stereo_separation*100);
+    if(Array.isArray(s.outputs)){
+      s.outputs.forEach(o=>{
+        const i=o.id; if(i<0||i>=PINS.length)return;
+        document.getElementById(`en${i}`).checked=!!o.enabled;
+        document.getElementById(`fq${i}`).value=o.freq??0;
+        document.getElementById(`br${i}`).value=o.br??255;
+        document.getElementById(`br${i}V`).textContent=o.br??255;
+        document.getElementById(`sol${i}`).checked=!!o.solid;
+        if(o.col)document.getElementById(`sc${i}`).value=o.col;
+        document.getElementById(`st${i}`).checked=!!o.star;
+      });
+      const oid=+calOut.value;
+      const co=s.outputs[oid];
+      if(co){
+        pxSlider.value=co.px||30;pxVal.textContent=co.px||30;
+        colOrd.value=co.order??0;
+      }
+    }
+  }catch(_){}
+}
+function connect(){
+  ws=new WebSocket(`ws://${location.host}/ws`);
+  ws.onopen=()=>{connSub.textContent='Connected';syncStatus();};
+  ws.onclose=()=>{connSub.textContent='Reconnecting...';setTimeout(connect,2000);};
+}
+function send(o,th){
+  if(!ws||ws.readyState!==1)return;
+  if(th){const n=Date.now();if(n-lastSend<80)return;lastSend=n;}
+  ws.send(JSON.stringify(o));
+}
+function togglePower(){power=!power;pwrBtn.textContent='Power: '+(power?'ON':'OFF');send({type:'set_power',on:power});}
+function sendStereo(p){send({type:'set_stereo',enabled:stEn.checked,swap_lr:stSw.checked,reduced_flashing:sfFl.checked,stereo_mode:+stMode.value,separation:+stSep.value/100,persist:!!p},!p);}
+function onCalSlide(v){
+  pxVal.textContent=v;
+  const n=Date.now();
+  if(n-lastSlide>=75){lastSlide=n;send({type:'calibration_length',output_id:+calOut.value,pixel_count:v,endpoint_marker:epChk.checked});}
+}
+async function exportCfg(){
+  const r=await fetch('/api/status');if(!r.ok)return;
+  const b=new Blob([JSON.stringify(await r.json(),null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='vyra_config.json';a.click();
+}
+function importCfg(f){
+  if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      const s=JSON.parse(rd.result);
+      if(typeof s.power==='boolean')send({type:'set_power',on:s.power});
+      if(s.mode)send({type:'set_mode',mode:s.mode});
+      if(typeof s.palette==='number')send({type:'set_palette',palette:s.palette});
+      if(typeof s.brightness==='number')send({type:'set_brightness',brightness:s.brightness,persist:true});
+      if(typeof s.delay_ms==='number')send({type:'set_delay',delay_ms:s.delay_ms,persist:true});
+      send({type:'set_stereo',enabled:!!s.stereo_enabled,swap_lr:!!s.swap_lr,reduced_flashing:!!s.reduced_flashing,stereo_mode:s.stereo_mode||0,separation:s.stereo_separation??0.85,persist:true});
+      for(const i of [0,1]){
+        if(typeof s[`out${i}_freq`]==='number')send({type:'set_output_freq',output_id:i,freq_zone:s[`out${i}_freq`]});
+        if(typeof s[`out${i}_br`]==='number')send({type:'set_output_brightness',output_id:i,brightness:s[`out${i}_br`],persist:true});
+        if(typeof s[`out${i}_order`]==='number')send({type:'set_color_order',output_id:i,color_order:s[`out${i}_order`]});
+        if(typeof s[`out${i}_solid`]==='boolean'){
+          const c=s[`out${i}_col`]||'#a855f7';const[r,g,b]=hexRgb(c);
+          send({type:'set_output_solid',output_id:i,solid:s[`out${i}_solid`],r,g,b,persist:true});
+        }
+      }
+      setTimeout(syncStatus,300);
+    }catch(_){}
+  };
+  rd.readAsText(f);
+}
+function stepPx(d){const v=Math.max(1,Math.min(600,+pxSlider.value+d));pxSlider.value=v;onCalSlide(v);}
+function calColor(r,g,b){send({type:'calibration_color',output_id:+calOut.value,r,g,b});}
+function hexRgb(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];}
+function setStatic(r,g,b){modeSel.value='static';stCol.value='#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');send({type:'set_static_color',r,g,b,persist:true});}
+function setStaticHex(h,p){const[r,g,b]=hexRgb(h);modeSel.value='static';send({type:'set_static_color',r,g,b,persist:!!p},!p);}
+function sendOutBr(o,v,p){document.getElementById(`br${o}V`).textContent=v;send({type:'set_output_brightness',output_id:o,brightness:v,persist:!!p},!p);}
+function sendOutSol(o,p){const c=document.getElementById(`sol${o}`),k=document.getElementById(`sc${o}`);const[r,g,b]=hexRgb(k.value);send({type:'set_output_solid',output_id:o,solid:c.checked,r,g,b,persist:!!p},!p);}
+function sendAnim(p){modeSel.value='animated';send({type:'set_anim_pattern',pattern:+animPat.value,speed:+animSpd.value,hold_sec:+holdRng.value,audio_react:animAr.checked,persist:!!p},!p);}
+function sendHold(p){send({type:'set_anim_pattern',hold_sec:+holdRng.value,persist:!!p},!p);}
+function loadPre(s){send({type:'load_preset',slot:s});setTimeout(syncStatus,250);}
+connect();syncStatus();
+</script>
+</body>
+</html>

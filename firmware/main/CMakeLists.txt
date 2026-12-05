@@ -1,0 +1,33 @@
+idf_component_register(
+    SRCS
+        "app_main.c"
+        "../audio/pcm_buffer.c"
+        "../audio/stereo_separator.c"
+        "../audio/bluetooth_a2dp.c"
+        "../dsp/fft.c"
+        "../intelligence/music_state.c"
+        "../choreography/cluster_engine.c"
+        "../led_hardware/rmt_output.c"
+        "../calibration/live_length.c"
+        "../configuration/nvs_config.c"
+        "../diagnostics/board_diag.c"
+        "../connectivity/wifi_http_ws.c"
+    INCLUDE_DIRS
+        "."
+        ".."
+        "../../shared"
+    EMBED_TXTFILES
+        "../../webapp/index.html"
+    REQUIRES
+        bt
+        nvs_flash
+        esp_wifi
+        esp_http_server
+        esp_driver_rmt
+        esp_psram
+        esp_hw_support
+        spi_flash
+        esp_timer
+        json
+        app_update
+)

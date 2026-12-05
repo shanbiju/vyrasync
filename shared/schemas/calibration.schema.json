@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vyra.local/schemas/calibration.schema.json",
+  "title": "VYRA Live Strip Length Calibration Command",
+  "type": "object",
+  "required": ["output_id", "pixel_count"],
+  "properties": {
+    "output_id": { "type": "integer", "minimum": 0, "maximum": 3 },
+    "pixel_count": { "type": "integer", "minimum": 1, "maximum": 900 },
+    "endpoint_marker": { "type": "boolean", "default": true },
+    "test_color": {
+      "type": "array",
+      "items": { "type": "integer", "minimum": 0, "maximum": 255 },
+      "minItems": 3,
+      "maxItems": 3,
+      "default": [34, 197, 94]
+    },
+    "test_brightness": { "type": "integer", "minimum": 10, "maximum": 255, "default": 96 },
+    "action": {
+      "type": "string",
+      "enum": ["start", "length", "color", "pixel", "moving_pixel", "direction", "save", "cancel"]
+    }
+  }
+}
