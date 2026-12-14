@@ -8,7 +8,7 @@
 extern "C" {
 #endif
 
-#define VYRA_MAX_OUTPUTS        6
+#define VYRA_MAX_OUTPUTS        2
 #define VYRA_MAX_PIXELS_PER_OUT 600
 #define VYRA_NUM_BANDS          16
 #define VYRA_CLUSTER_POOL_SIZE  24
@@ -156,8 +156,6 @@ typedef struct {
     vyra_freq_zone_t freq_zone;
     bool solid_override;
     vyra_rgb_t solid_color;
-    bool is_star;
-    uint16_t star_arms[5];
 } vyra_output_config_t;
 
 #ifdef __cplusplus

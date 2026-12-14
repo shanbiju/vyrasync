@@ -53,30 +53,62 @@ button.pri{background:var(--v);border:none;font-weight:600}
   <div class="row" style="margin-top:8px">
     <label>Pattern (No Audio)</label>
     <select id="animPat" onchange="sendAnim(true)">
-      <option value="255">Auto Cycle (All 23 Patterns)</option>
-      <option value="0">Rainbow Cycle</option>
-      <option value="1">Colorwipe</option>
-      <option value="2">Theater Chase</option>
-      <option value="3">Comet / Sinelon</option>
-      <option value="4">Twinklefox</option>
-      <option value="5">Juggle</option>
-      <option value="6">Larson Scanner</option>
-      <option value="7">Fire 2012</option>
-      <option value="8">Fireworks</option>
-      <option value="9">Meteor Rain</option>
-      <option value="10">Ripple</option>
-      <option value="11">Candle Flicker</option>
-      <option value="12">Strobe / Sparkle</option>
-      <option value="13">Breathing Pulse</option>
-      <option value="14">Alternating Sections</option>
-      <option value="15">Warm Festive Glow</option>
-      <option value="16">Bouncing Balls</option>
-      <option value="17">Plasma / Flow</option>
-      <option value="18">Rainbow Glitter</option>
-      <option value="19">Center VU / Gravimeter</option>
-      <option value="20">Pacifica Ocean</option>
-      <option value="21">Color Waves</option>
-      <option value="22">Dissolve / Sparkle Fade</option>
+      <option value="255">Auto Cycle (All 55 Patterns)</option>
+      <option value="0">01. Rainbow Cycle</option>
+      <option value="1">02. Colorwipe</option>
+      <option value="2">03. Theater Chase</option>
+      <option value="3">04. Comet / Sinelon</option>
+      <option value="4">05. Twinklefox</option>
+      <option value="5">06. Juggle</option>
+      <option value="6">07. Larson Scanner</option>
+      <option value="7">08. Fire 2012</option>
+      <option value="8">09. Fireworks</option>
+      <option value="9">10. Meteor Rain</option>
+      <option value="10">11. Ripple</option>
+      <option value="11">12. Candle Flicker</option>
+      <option value="12">13. Strobe / Sparkle</option>
+      <option value="13">14. Breathing Pulse</option>
+      <option value="14">15. Alternating Sections</option>
+      <option value="15">16. Warm Festive Glow</option>
+      <option value="16">17. Bouncing Balls</option>
+      <option value="17">18. Plasma / Flow</option>
+      <option value="18">19. Rainbow Glitter</option>
+      <option value="19">20. Center VU / Gravimeter</option>
+      <option value="20">21. Pacifica Ocean</option>
+      <option value="21">22. Color Waves</option>
+      <option value="22">23. Dissolve / Sparkle Fade</option>
+      <option value="23">24. Dual Comet Clash</option>
+      <option value="24">25. Aurora Borealis</option>
+      <option value="25">26. Cyber Scanner</option>
+      <option value="26">27. Heart Beat</option>
+      <option value="27">28. Lava Lamp</option>
+      <option value="28">29. Matrix Rain</option>
+      <option value="29">30. Police Strobe</option>
+      <option value="30">31. Lightning Storm</option>
+      <option value="31">32. Prism Wave</option>
+      <option value="32">33. Duotone Sweep</option>
+      <option value="33">34. Starlight Drift</option>
+      <option value="34">35. Neon Pulse Bars</option>
+      <option value="35">36. Center Burst</option>
+      <option value="36">37. Reverse Implosion</option>
+      <option value="37">38. Glitch Spark</option>
+      <option value="38">39. Golden Sunset</option>
+      <option value="39">40. Candy Cane</option>
+      <option value="40">41. Hyper Chase</option>
+      <option value="41">42. Emerald City</option>
+      <option value="42">43. Velvet Breathing</option>
+      <option value="43">44. RGB Strobe</option>
+      <option value="44">45. Fire &amp; Ice</option>
+      <option value="45">46. Ping Pong Duotone</option>
+      <option value="46">47. Tri-Zone Alternator</option>
+      <option value="47">48. Vortex Spin</option>
+      <option value="48">49. Electric Arc</option>
+      <option value="49">50. Sunset Sparkle</option>
+      <option value="50">51. Midnight Indigo</option>
+      <option value="51">52. Festival Marquee</option>
+      <option value="52">53. Laser Grid</option>
+      <option value="53">54. Thermal Heat</option>
+      <option value="54">55. Grand Finale</option>
     </select>
     <label>Speed</label>
     <input id="animSpd" type="range" min="5" max="200" value="50" style="width:80px" oninput="sendAnim(false)" onchange="sendAnim(true)">
@@ -96,17 +128,29 @@ button.pri{background:var(--v);border:none;font-weight:600}
   <div class="row" style="margin-top:8px">
     <label>Colour</label>
     <select id="palSel" onchange="send({type:'set_palette',palette:+this.value})">
-      <option value="-1">Auto (From Music)</option>
-      <option value="0">Purple &amp; Cyan</option>
-      <option value="1">Cyberpunk</option>
-      <option value="2">Electronic</option>
-      <option value="3">Neon</option>
-      <option value="4">Concert</option>
-      <option value="5">Ocean</option>
-      <option value="6">Sunset</option>
-      <option value="7">Warm</option>
-      <option value="8">Minimal</option>
-      <option value="9">Green &amp; Purple</option>
+      <option value="-1">Auto (Predictive Music)</option>
+      <optgroup label="Duotone Palettes">
+        <option value="10">Duo: Emerald &amp; Warm Blush</option>
+        <option value="11">Duo: Violet &amp; Amber Gold</option>
+        <option value="12">Duo: Ice &amp; Hot Magenta</option>
+        <option value="13">Duo: Cobalt &amp; Deep Magenta</option>
+        <option value="14">Duo: Crimson &amp; Ice White</option>
+        <option value="15">Duo: Mint &amp; Electric Coral</option>
+        <option value="16">Duo: Gold &amp; Deep Indigo</option>
+        <option value="17">Duo: Cyan &amp; Warm Tungsten</option>
+      </optgroup>
+      <optgroup label="Classic Palettes">
+        <option value="0">Purple &amp; Cyan</option>
+        <option value="1">Cyberpunk</option>
+        <option value="2">Electronic</option>
+        <option value="3">Neon</option>
+        <option value="4">Concert</option>
+        <option value="5">Ocean</option>
+        <option value="6">Sunset</option>
+        <option value="7">Warm</option>
+        <option value="8">Minimal</option>
+        <option value="9">Green &amp; Purple</option>
+      </optgroup>
     </select>
   </div>
   <div class="row" style="margin-top:8px">
@@ -145,7 +189,7 @@ button.pri{background:var(--v);border:none;font-weight:600}
 </div>
 
 <div class="card">
-  <h2>Per-Pin Output Control (Main + 5 Star Arms)</h2>
+  <h2>Per-Pin Output Control (2 Pins)</h2>
   <div id="pinsBox"></div>
 </div>
 
@@ -154,11 +198,7 @@ button.pri{background:var(--v);border:none;font-weight:600}
   <div class="row">
     <select id="calOut" onchange="syncStatus()">
       <option value="0">Output 1 (D5 / GPIO 5)</option>
-      <option value="1">Star Arm 1 (D19 / GPIO 19)</option>
-      <option value="2">Star Arm 2 (D18 / GPIO 18)</option>
-      <option value="3">Star Arm 3 (D21 / GPIO 21)</option>
-      <option value="4">Star Arm 4 (D22 / GPIO 22)</option>
-      <option value="5">Star Arm 5 (D23 / GPIO 23)</option>
+      <option value="1">Output 2 (D19 / GPIO 19)</option>
     </select>
     <button class="pri" onclick="send({type:'calibration_start',output_id:+calOut.value})">Start</button>
     <button onclick="send({type:'calibration_save',output_id:+calOut.value})">Save</button>
@@ -193,7 +233,7 @@ button.pri{background:var(--v);border:none;font-weight:600}
 </div>
 
 <script>
-const PINS=['Pin 1 (D5)','Star Arm 1 (D19)','Star Arm 2 (D18)','Star Arm 3 (D21)','Star Arm 4 (D22)','Star Arm 5 (D23)'];
+const PINS=['Pin 1 (D5 / Wall)','Pin 2 (D19 / TV)'];
 pinsBox.innerHTML=PINS.map((lbl,i)=>`<div class="row" style="margin-top:6px">
   <label><input id="en${i}" type="checkbox" checked onchange="send({type:'set_output_enabled',output_id:${i},enabled:this.checked})"> ${lbl}</label>
   <select id="fq${i}" onchange="send({type:'set_output_freq',output_id:${i},freq_zone:+this.value})">
@@ -203,7 +243,6 @@ pinsBox.innerHTML=PINS.map((lbl,i)=>`<div class="row" style="margin-top:6px">
   <input id="br${i}" type="range" min="0" max="255" value="255" style="width:90px" oninput="sendOutBr(${i},+this.value,false)" onchange="sendOutBr(${i},+this.value,true)">
   <label><input id="sol${i}" type="checkbox" onchange="sendOutSol(${i},true)"> Solid</label>
   <input id="sc${i}" type="color" value="${i===0?'#a855f7':'#00d4ff'}" oninput="sendOutSol(${i},false)" onchange="sendOutSol(${i},true)">
-  <label><input id="st${i}" type="checkbox" ${i>=1?'checked':''} onchange="send({type:'set_output_star',output_id:${i},is_star:this.checked})"> &#9733; Star</label>
 </div>`).join('');
 let ws, power=true, lastSlide=0, lastSend=0;
 async function syncStatus(){
@@ -235,7 +274,6 @@ async function syncStatus(){
         document.getElementById(`br${i}V`).textContent=o.br??255;
         document.getElementById(`sol${i}`).checked=!!o.solid;
         if(o.col)document.getElementById(`sc${i}`).value=o.col;
-        document.getElementById(`st${i}`).checked=!!o.star;
       });
       const oid=+calOut.value;
       const co=s.outputs[oid];

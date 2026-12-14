@@ -37,6 +37,9 @@ typedef struct {
     uint8_t auto_pat_idx;
     float pat_elapsed_s;
     float pat_blend;
+    float beat_phase;
+    float locked_bpm;
+    uint32_t last_real_beat_ms;
 } vyra_choreo_t;
 
 void vyra_choreo_init(vyra_choreo_t *ch);

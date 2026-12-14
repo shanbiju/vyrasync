@@ -106,13 +106,12 @@ static esp_err_t api_status_get(httpd_req_t *req) {
         pos += snprintf(
             buf + pos, sizeof(buf) - (size_t)pos,
             "%s{\"id\":%d,\"gpio\":%u,\"enabled\":%s,\"px\":%u,\"freq\":%u,\"br\":%u,"
-            "\"solid\":%s,\"col\":\"#%02x%02x%02x\",\"star\":%s,\"order\":%u,\"rev\":%s}",
+            "\"solid\":%s,\"col\":\"#%02x%02x%02x\",\"order\":%u,\"rev\":%s}",
             (i > 0) ? "," : "",
             i, (unsigned)o->gpio, o->enabled ? "true" : "false",
             (unsigned)o->pixel_count, (unsigned)o->freq_zone, (unsigned)o->brightness,
             o->solid_override ? "true" : "false",
             o->solid_color.r, o->solid_color.g, o->solid_color.b,
-            o->is_star ? "true" : "false",
             (unsigned)o->color_order, o->reversed ? "true" : "false");
     }
     if (pos > 0 && pos < (int)sizeof(buf) - 3) {
@@ -263,7 +262,7 @@ void vyra_net_handle_command_json(const char *txt) {
         if (p < 0) {
             s_ctx->choreo->auto_palette = true;
             s_ctx->config->palette_idx = 255;
-        } else if (p < 10) {
+        } else if (p < 18) {
             s_ctx->choreo->auto_palette = false;
             s_ctx->choreo->palette_idx = (uint8_t)p;
             s_ctx->config->palette_idx = (uint8_t)p;
@@ -289,31 +288,6 @@ void vyra_net_handle_command_json(const char *txt) {
             s_ctx->config->outputs[oid].brightness = (uint8_t)br;
             if (!persist || cJSON_IsTrue(persist)) vyra_config_save(s_ctx->config);
         }
-    } else if (strcmp(t, "set_output_star") == 0) {
-        int oid = cJSON_GetObjectItem(root, "output_id")->valueint;
-        if (oid >= 0 && oid < VYRA_MAX_OUTPUTS) {
-            const cJSON *st = cJSON_GetObjectItem(root, "is_star");
-            const cJSON *arms = cJSON_GetObjectItem(root, "arms");
-            if (cJSON_IsBool(st)) {
-                s_ctx->config->outputs[oid].is_star = cJSON_IsTrue(st);
-            }
-            if (cJSON_IsArray(arms) && cJSON_GetArraySize(arms) == 5) {
-                uint32_t sum = 0;
-                for (int a = 0; a < 5; ++a) {
-                    int v = cJSON_GetArrayItem(arms, a)->valueint;
-                    if (v < 1) v = 1;
-                    if (v > 180) v = 180;
-                    s_ctx->config->outputs[oid].star_arms[a] = (uint16_t)v;
-                    sum += (uint32_t)v;
-                }
-                if (s_ctx->config->outputs[oid].is_star) {
-                    if (sum > VYRA_MAX_PIXELS_PER_OUT) sum = VYRA_MAX_PIXELS_PER_OUT;
-                    s_ctx->config->outputs[oid].pixel_count = (uint16_t)sum;
-                }
-            }
-            vyra_config_save(s_ctx->config);
-        }
-
     } else if (strcmp(t, "set_output_solid") == 0) {
         int oid = cJSON_GetObjectItem(root, "output_id")->valueint;
         if (oid >= 0 && oid < VYRA_MAX_OUTPUTS) {
@@ -332,31 +306,6 @@ void vyra_net_handle_command_json(const char *txt) {
             }
             if (!persist || cJSON_IsTrue(persist)) vyra_config_save(s_ctx->config);
         }
-    } else if (strcmp(t, "set_output_star") == 0) {
-        int oid = cJSON_GetObjectItem(root, "output_id")->valueint;
-        if (oid >= 0 && oid < VYRA_MAX_OUTPUTS) {
-            const cJSON *st = cJSON_GetObjectItem(root, "is_star");
-            const cJSON *arms = cJSON_GetObjectItem(root, "arms");
-            if (cJSON_IsBool(st)) {
-                s_ctx->config->outputs[oid].is_star = cJSON_IsTrue(st);
-            }
-            if (cJSON_IsArray(arms) && cJSON_GetArraySize(arms) == 5) {
-                uint32_t sum = 0;
-                for (int a = 0; a < 5; ++a) {
-                    int v = cJSON_GetArrayItem(arms, a)->valueint;
-                    if (v < 1) v = 1;
-                    if (v > 180) v = 180;
-                    s_ctx->config->outputs[oid].star_arms[a] = (uint16_t)v;
-                    sum += (uint32_t)v;
-                }
-                if (s_ctx->config->outputs[oid].is_star) {
-                    if (sum > VYRA_MAX_PIXELS_PER_OUT) sum = VYRA_MAX_PIXELS_PER_OUT;
-                    s_ctx->config->outputs[oid].pixel_count = (uint16_t)sum;
-                }
-            }
-            vyra_config_save(s_ctx->config);
-        }
-
     } else if (strcmp(t, "set_output_enabled") == 0) {
         int oid = cJSON_GetObjectItem(root, "output_id")->valueint;
         const cJSON *en = cJSON_GetObjectItem(root, "enabled");
@@ -379,7 +328,7 @@ void vyra_net_handle_command_json(const char *txt) {
         const cJSON *ar = cJSON_GetObjectItem(root, "audio_react");
         const cJSON *hs = cJSON_GetObjectItem(root, "hold_sec");
         const cJSON *persist_p = cJSON_GetObjectItem(root, "persist");
-        if (cJSON_IsNumber(pat) && ((pat->valueint >= 0 && pat->valueint <= 22) || pat->valueint == 255 || pat->valueint < 0)) {
+        if (cJSON_IsNumber(pat) && ((pat->valueint >= 0 && pat->valueint <= 54) || pat->valueint == 255 || pat->valueint < 0)) {
             uint8_t pval = (pat->valueint < 0) ? 255 : (uint8_t)pat->valueint;
             if (s_ctx->choreo->anim_pattern != pval) {
                 s_ctx->choreo->prev_anim_pat = (s_ctx->choreo->anim_pattern == 255) ? s_ctx->choreo->auto_pat_idx : s_ctx->choreo->anim_pattern;

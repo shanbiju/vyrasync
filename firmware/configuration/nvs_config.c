@@ -6,7 +6,7 @@
 
 static const char *TAG = "vyra_nvs";
 static const char *NVS_NS = "vyra_cfg";
-static const char *NVS_KEY = "config_v3";
+static const char *NVS_KEY = "config_v4";
 
 void vyra_config_defaults(vyra_config_t *cfg) {
     memset(cfg, 0, sizeof(*cfg));
@@ -31,7 +31,7 @@ void vyra_config_defaults(vyra_config_t *cfg) {
     cfg->pattern_hold_sec = 10;
     cfg->static_color = (vyra_rgb_t){168, 85, 247};
 
-    static const uint8_t def_gpios[VYRA_MAX_OUTPUTS] = {5, 19, 18, 21, 22, 23};
+    static const uint8_t def_gpios[VYRA_MAX_OUTPUTS] = {5, 19};
     for (int i = 0; i < VYRA_MAX_OUTPUTS; ++i) {
         cfg->outputs[i] = (vyra_output_config_t){
             .output_id = (uint8_t)i,
@@ -45,9 +45,7 @@ void vyra_config_defaults(vyra_config_t *cfg) {
             .max_current_ma = 1500,
             .freq_zone = (i == 1) ? VYRA_FREQ_BASS : VYRA_FREQ_ALL,
             .solid_override = false,
-            .solid_color = (i == 0) ? (vyra_rgb_t){168, 85, 247} : (vyra_rgb_t){0, 212, 255},
-            .is_star = (i >= 1),
-            .star_arms = {6, 6, 6, 6, 6}
+            .solid_color = (i == 0) ? (vyra_rgb_t){168, 85, 247} : (vyra_rgb_t){0, 212, 255}
         };
     }
 }
@@ -62,7 +60,7 @@ static void validate_config(vyra_config_t *cfg) {
     }
     if (cfg->max_current_ma < 250) cfg->max_current_ma = 250;
     if (cfg->sync_delay_bt_ms > 500) cfg->sync_delay_bt_ms = 500;
-    if (cfg->anim_pattern > 22 && cfg->anim_pattern != 255) cfg->anim_pattern = 255;
+    if (cfg->anim_pattern > 54 && cfg->anim_pattern != 255) cfg->anim_pattern = 255;
     if (cfg->anim_speed < 5 || cfg->anim_speed > 200) cfg->anim_speed = 50;
     if (cfg->intensity < 10) cfg->intensity = 200;
     if (cfg->pattern_hold_sec < 3 || cfg->pattern_hold_sec > 60) cfg->pattern_hold_sec = 10;
@@ -70,14 +68,9 @@ static void validate_config(vyra_config_t *cfg) {
         if (cfg->outputs[i].pixel_count < 1 || cfg->outputs[i].pixel_count > VYRA_MAX_PIXELS_PER_OUT) {
             cfg->outputs[i].pixel_count = 30;
         }
-        static const uint8_t def_gpios[VYRA_MAX_OUTPUTS] = {5, 19, 18, 21, 22, 23};
+        static const uint8_t def_gpios[VYRA_MAX_OUTPUTS] = {5, 19};
         if (cfg->outputs[i].gpio == 16 || cfg->outputs[i].gpio == 17 || cfg->outputs[i].gpio == 0) {
             cfg->outputs[i].gpio = def_gpios[i];
-        }
-        for (int a = 0; a < 5; ++a) {
-            if (cfg->outputs[i].star_arms[a] < 1 || cfg->outputs[i].star_arms[a] > 180) {
-                cfg->outputs[i].star_arms[a] = 6;
-            }
         }
     }
 }
