@@ -61,7 +61,7 @@ vyra_music_state_t vyra_intel_update(vyra_music_intel_t *intel, const vyra_audio
     }
 
     if (cand != intel->state) {
-        uint32_t hold = (cand == VYRA_STATE_DROP || cand == VYRA_STATE_BREAKDOWN) ? 180U : 500U;
+        uint32_t hold = (cand == VYRA_STATE_DROP || cand == VYRA_STATE_BREAKDOWN) ? 0U : 200U;
         if (ts - intel->state_entered_ms >= hold) {
             intel->state = cand;
             intel->state_entered_ms = ts;

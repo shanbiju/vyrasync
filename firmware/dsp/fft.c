@@ -130,7 +130,7 @@ void vyra_dsp_process(vyra_dsp_t *dsp, const float *left_ac, const float *right_
             val = sqrtf(sq / (float)(b1 - b0 + 1));
             if (val > 1.0f) val = 1.0f;
         }
-        float c = (val > dsp->smoothed_bands[band]) ? 0.72f : 0.35f;
+        float c = (val > dsp->smoothed_bands[band]) ? 0.95f : 0.55f;
         dsp->smoothed_bands[band] = (1.0f - c) * dsp->smoothed_bands[band] + c * val;
         out_feat->bands[band] = dsp->smoothed_bands[band];
     }
@@ -142,7 +142,7 @@ void vyra_dsp_process(vyra_dsp_t *dsp, const float *left_ac, const float *right_
 
     float bass_avg = 0.25f * (out_feat->bands[0] + out_feat->bands[1] + out_feat->bands[2] + out_feat->bands[3]);
     bool beat = false;
-    if (onset && bass_avg > 0.14f && (ts_ms - dsp->last_beat_ms >= 150U)) {
+    if (onset && bass_avg > 0.14f && (ts_ms - dsp->last_beat_ms >= 100U)) {
         beat = true;
         uint32_t dt = ts_ms - dsp->last_beat_ms;
         if (dt >= 250U && dt <= 2000U) {

@@ -40,6 +40,16 @@ typedef struct {
     float beat_phase;
     float locked_bpm;
     uint32_t last_real_beat_ms;
+    vyra_music_state_t prev_music_state;
+    uint8_t state_beat_count;
+    uint8_t beat_style;
+    uint8_t hit_pin;
+    uint8_t hit_mode;
+    float hit_env;
+    uint16_t px_cursor[2];
+    uint32_t beat_step;
+    float peak_env;
+    float auto_inten;
 } vyra_choreo_t;
 
 void vyra_choreo_init(vyra_choreo_t *ch);

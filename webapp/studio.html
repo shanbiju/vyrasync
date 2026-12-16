@@ -39,6 +39,7 @@ canvas{width:100%;background:#07070D;border:1px solid var(--bd);border-radius:8p
   </div>
   <div class="row" style="margin:0">
     <span id="stateBadge" class="badge on-c">SILENCE</span>
+    <span id="patBadge" class="badge on-v">PAT: --</span>
     <span id="bpmBadge" class="badge">BPM: --</span>
     <span id="beatBadge" class="badge">BEAT</span>
     <span id="balBadge" class="badge">BAL: 0.00</span>
@@ -56,6 +57,7 @@ canvas{width:100%;background:#07070D;border:1px solid var(--bd);border-radius:8p
       <option value="mic">Microphone / Line-In</option>
     </select>
     <select id="synthSel">
+      <option value="drop_demo">Concert Drop Demo (Buildup → Blackout → Drop)</option>
       <option value="alt">Alternating L/R Pulses</option>
       <option value="left">Left Only</option>
       <option value="right">Right Only</option>
@@ -68,24 +70,84 @@ canvas{width:100%;background:#07070D;border:1px solid var(--bd);border-radius:8p
     <input id="fileInput" type="file" accept="audio/*" style="display:none" onchange="onFilePicked(this)">
     <label>Mode</label>
     <select id="modeSel">
-      <option value="auto">Automatic</option>
+      <option value="auto">Automatic (Music Patterns)</option>
+      <option value="animated">No-Audio Patterns</option>
       <option value="stereo">Stereo Spatial</option>
       <option value="ambient">Ambient</option>
       <option value="static">Static</option>
       <option value="sleep">Sleep</option>
     </select>
+    <label>Pattern</label>
+    <select id="patSel">
+      <option value="255">Auto Cycle</option>
+      <option value="23">24. Dual Comet Clash</option>
+      <option value="32">33. Duotone Sweep</option>
+      <option value="25">26. Cyber Scanner</option>
+      <option value="14">15. Alternating Sections</option>
+      <option value="35">36. Center Burst</option>
+      <option value="36">37. Reverse Implosion</option>
+      <option value="45">46. Ping Pong Duotone</option>
+      <option value="46">47. Tri-Zone Alternator</option>
+      <option value="52">53. Laser Grid</option>
+      <option value="3">04. Comet / Sinelon</option>
+      <option value="10">11. Ripple</option>
+      <option value="34">35. Neon Pulse Bars</option>
+      <option value="6">07. Larson Scanner</option>
+      <option value="40">41. Hyper Chase</option>
+      <option value="24">25. Aurora Borealis</option>
+      <option value="54">55. Grand Finale</option>
+      <option value="0">01. Rainbow Cycle</option>
+      <option value="1">02. Colorwipe</option>
+      <option value="2">03. Theater Chase</option>
+      <option value="7">08. Fire 2012</option>
+      <option value="9">10. Meteor Rain</option>
+      <option value="13">14. Breathing Pulse</option>
+      <option value="17">18. Plasma / Flow</option>
+      <option value="20">21. Pacifica Ocean</option>
+      <option value="21">22. Color Waves</option>
+      <option value="26">27. Heart Beat</option>
+      <option value="28">29. Matrix Rain</option>
+      <option value="29">30. Police Strobe</option>
+      <option value="30">31. Lightning Storm</option>
+      <option value="31">32. Prism Wave</option>
+      <option value="39">40. Candy Cane</option>
+      <option value="44">45. Fire &amp; Ice</option>
+      <option value="47">48. Vortex Spin</option>
+      <option value="48">49. Electric Arc</option>
+      <option value="51">52. Festival Marquee</option>
+      <option value="53">54. Thermal Heat</option>
+    </select>
     <label>Palette</label>
     <select id="palSel">
-      <option value="purple_cyan">Purple &amp; Cyan</option>
-      <option value="cyberpunk">Cyberpunk</option>
-      <option value="electronic">Electronic</option>
-      <option value="sunset">Sunset</option>
-      <option value="ocean">Ocean</option>
-      <option value="green_purple">Green &amp; Purple</option>
+      <option value="-1">Auto (Predictive Duotone)</option>
+      <optgroup label="Duotone Palettes">
+        <option value="10">Duo: Emerald &amp; Warm Blush</option>
+        <option value="11">Duo: Violet &amp; Amber Gold</option>
+        <option value="12">Duo: Ice &amp; Hot Magenta</option>
+        <option value="13">Duo: Cobalt &amp; Deep Magenta</option>
+        <option value="14">Duo: Crimson &amp; Ice White</option>
+        <option value="15">Duo: Mint &amp; Electric Coral</option>
+        <option value="16">Duo: Gold &amp; Deep Indigo</option>
+        <option value="17">Duo: Cyan &amp; Warm Tungsten</option>
+      </optgroup>
+      <optgroup label="Classic Palettes">
+        <option value="0">Purple &amp; Cyan</option>
+        <option value="1">Cyberpunk</option>
+        <option value="2">Electronic</option>
+        <option value="3">Neon</option>
+        <option value="4">Concert</option>
+        <option value="5">Ocean</option>
+        <option value="6">Sunset</option>
+        <option value="7">Warm</option>
+        <option value="8">Minimal</option>
+        <option value="9">Green &amp; Purple</option>
+      </optgroup>
     </select>
     <label><input id="swapLr" type="checkbox"> Swap L/R</label>
+    <label>Speed</label>
+    <input id="spdRange" type="range" min="10" max="200" value="75">
     <label>Bright</label>
-    <input id="brightRange" type="range" min="10" max="255" value="210">
+    <input id="brightRange" type="range" min="10" max="255" value="220">
   </div>
 </div>
 
@@ -103,7 +165,7 @@ canvas{width:100%;background:#07070D;border:1px solid var(--bd);border-radius:8p
   <div class="card">
     <h2>Live LED Strip Length Calibration</h2>
     <div class="row">
-      <select id="calOut"><option value="0">Output 1 (GPIO 18)</option><option value="1">Output 2 (GPIO 19)</option></select>
+      <select id="calOut"><option value="0">Pin 1 (D5 / Wall)</option><option value="1">Pin 2 (D19 / TV)</option></select>
       <button class="pri" onclick="calStart()">Start Calibration</button>
       <button onclick="calSave()">Save</button>
       <button onclick="calCancel()">Cancel</button>
@@ -137,14 +199,39 @@ canvas{width:100%;background:#07070D;border:1px solid var(--bd);border-radius:8p
 </div>
 
 <script>
-const PALETTES={
-  purple_cyan:[[168,85,247],[34,211,238],[245,245,250],[124,58,237]],
-  cyberpunk:[[255,0,128],[0,245,255],[168,85,247],[255,215,0]],
-  electronic:[[34,211,238],[59,130,246],[139,92,246],[236,72,153]],
-  sunset:[[251,146,60],[244,63,94],[168,85,247],[253,224,71]],
-  ocean:[[14,165,233],[34,211,238],[20,184,166],[99,102,241]],
-  green_purple:[[34,197,94],[168,85,247],[16,185,129],[192,132,252]]
-};
+const PALETTES=[
+  [[168,85,247],[34,211,238],[245,245,250],[124,58,237]], // 0
+  [[255,0,128],[0,245,255],[168,85,247],[255,215,0]],    // 1
+  [[34,211,238],[59,130,246],[139,92,246],[236,72,153]], // 2
+  [[57,255,20],[0,255,255],[255,20,147],[255,255,0]],    // 3
+  [[255,190,90],[245,245,250],[168,85,247],[56,189,248]],// 4
+  [[14,165,233],[34,211,238],[20,184,166],[99,102,241]], // 5
+  [[251,146,60],[244,63,94],[168,85,247],[253,224,71]],  // 6
+  [[255,147,41],[255,197,143],[239,68,68],[250,204,21]], // 7
+  [[245,245,250],[148,163,184],[34,211,238],[168,85,247]],// 8
+  [[34,197,94],[168,85,247],[16,185,129],[192,132,252]], // 9
+  [[0,255,102],[0,220,90],[255,228,238],[255,245,248]],  // 10: Emerald & Warm Blush
+  [[124,58,237],[147,51,234],[255,158,44],[255,204,102]],// 11: Violet & Amber Gold
+  [[235,248,255],[34,211,238],[236,72,153],[255,255,255]],// 12: Ice & Hot Magenta
+  [[14,165,233],[37,99,235],[217,70,239],[192,38,211]],  // 13: Cobalt & Deep Magenta
+  [[239,35,60],[220,20,60],[240,248,255],[255,255,255]], // 14: Crimson & Ice White
+  [[16,185,129],[52,211,153],[255,90,95],[255,130,110]], // 15: Mint & Electric Coral
+  [[250,204,21],[245,158,11],[67,56,202],[99,102,241]],  // 16: Gold & Deep Indigo
+  [[0,230,255],[56,189,248],[255,180,90],[255,215,150]]  // 17: Cyan & Warm Tungsten
+];
+const BEAT_STYLES=[
+  'Video 4: Top ↔ Sides ↔ TV',
+  '1-Pixel Beat Stepper',
+  'Video 1: TV Bass ↔ Wall Drop',
+  '3-Zone Step (L → Top → R → TV)',
+  '1-Pixel + Twin Drop',
+  'Dual 1-Pixel Mirror Clash',
+  '6-Segment Beat Flip',
+  'Center-Out Beat Burst'
+];
+let animPhase=0, curAutoPat=23, curMusicState='CALM', stateBeatCount=0, beatStep=0, beatStyle=0;
+let activePal=10, beatFlash=0, latestEnergy=0, shortAvg=0, longAvg=0, peakEnv=0.35, autoInten=1.0, lastStateMs=0, lastPatMs=0, prevBass=0;
+let pxCursor0=0, pxCursor1=0, hitPin=0, hitMode=0, hitEnv=0;
 
 let power=true, outputs=[{px:60,prev:60},{px:60,prev:60}];
 let cal={active:false,out:0,px:60,color:[34,197,94]};
@@ -187,8 +274,8 @@ function onFilePicked(inp){
   fileEl.loop=true;
   const src=audioCtx.createMediaElementSource(fileEl);
   const split=audioCtx.createChannelSplitter(2);
-  anL=audioCtx.createAnalyser(); anL.fftSize=512;
-  anR=audioCtx.createAnalyser(); anR.fftSize=512;
+  anL=audioCtx.createAnalyser(); anL.fftSize=256; anL.smoothingTimeConstant=0;
+  anR=audioCtx.createAnalyser(); anR.fftSize=256; anR.smoothingTimeConstant=0;
   src.connect(split);
   split.connect(anL,0);
   split.connect(anR,1);
@@ -202,8 +289,8 @@ async function startMic(){
     micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false}});
     const src=audioCtx.createMediaStreamSource(micStream);
     const split=audioCtx.createChannelSplitter(2);
-    anL=audioCtx.createAnalyser(); anL.fftSize=512;
-    anR=audioCtx.createAnalyser(); anR.fftSize=512;
+    anL=audioCtx.createAnalyser(); anL.fftSize=256; anL.smoothingTimeConstant=0;
+    anR=audioCtx.createAnalyser(); anR.fftSize=256; anR.smoothingTimeConstant=0;
     src.connect(split);
     split.connect(anL,0);
     split.connect(anR,1);
@@ -213,6 +300,19 @@ async function startMic(){
 function sampleSynth(t){
   const s=synthSel.value;
   let l=0,r=0,bands=new Array(16).fill(0);
+  if(s==='drop_demo'){
+    const cyc=t%12;
+    if(cyc<4){ // Buildup
+      const b=Math.floor(t*2), ph=t*2-b, e=Math.exp(-ph*5)*(0.35+0.12*cyc);
+      l=e; r=e; bands[1]=e*0.8; bands[5]=e; bands[10]=e*0.7;
+    }else if(cyc<5.6){ // Breakdown blackout
+      l=0.02; r=0.02; bands[6]=0.04;
+    }else{ // Heavy Drop!
+      const b=Math.floor(t*2.1), ph=t*2.1-b, e=Math.exp(-ph*4.5)*0.95;
+      l=e; r=e; bands[0]=e; bands[1]=e*0.95; bands[8]=e*0.75; bands[13]=e*0.6;
+    }
+    return {l,r,bands};
+  }
   if(s==='silence') return {l:0,r:0,bands};
   if(s==='left'){l=0.7;bands[3]=0.7;bands[4]=0.5;}
   else if(s==='right'){r=0.7;bands[3]=0.7;bands[4]=0.5;}
@@ -242,14 +342,61 @@ function readAudioFrame(now){
   return {l,r,bands};
 }
 
-function samplePalette(t){
-  const pal=PALETTES[palSel.value]||PALETTES.purple_cyan;
-  const p=(t%1)*pal.length, i0=Math.floor(p)%pal.length, i1=(i0+1)%pal.length, f=p-Math.floor(p);
+function samplePaletteIdx(palIdx, t){
+  const pal=PALETTES[((palIdx%PALETTES.length)+PALETTES.length)%PALETTES.length];
+  const p=(((t%1)+1)%1)*pal.length, i0=Math.floor(p)%pal.length, i1=(i0+1)%pal.length, f=p-Math.floor(p);
   return [
     Math.round(pal[i0][0]+(pal[i1][0]-pal[i0][0])*f),
     Math.round(pal[i0][1]+(pal[i1][1]-pal[i0][1])*f),
     Math.round(pal[i0][2]+(pal[i1][2]-pal[i0][2])*f)
   ];
+}
+function samplePalette(t){return samplePaletteIdx(activePal, t);}
+function hsvRgb(h,s,v){
+  h=((h%1)+1)%1; const c=v*s, x=c*(1-Math.abs((h*6)%2-1)), m=v-c, hi=Math.floor(h*6);
+  let r=0,g=0,b=0;
+  if(hi===0){r=c;g=x;}else if(hi===1){r=x;g=c;}else if(hi===2){g=c;b=x;}else if(hi===3){g=x;b=c;}else if(hi===4){r=x;b=c;}else{r=c;b=x;}
+  return [(r+m)*255,(g+m)*255,(b+m)*255];
+}
+function evalPattern(pat,u,idx,t,pal,oid,mul){
+  let v=0, c=samplePaletteIdx(pal,t*0.25+u+oid*0.5);
+  if(pat===0){v=0.9;c=hsvRgb(u+t*0.45+oid*0.5,1,1);}
+  else if(pat===1){const cy=(t*0.8)%2; v=(cy<1?(u<=cy):(u>=cy-1))?0.92:0; c=samplePaletteIdx(pal,Math.floor(t*0.4)*0.27);}
+  else if(pat===2){const st=Math.floor(t*8); v=((idx+st)%3===0)?0.95:0; c=samplePaletteIdx(pal,idx*0.05+t*0.2);}
+  else if(pat===3){const p=0.5+0.48*Math.sin(t*2.6+oid*1.5), d=Math.abs(u-p); v=d<0.22?(1-d/0.22):0; c=samplePaletteIdx(pal,t*0.2+oid*0.5);}
+  else if(pat===6){const p=0.5+0.5*Math.sin(t*2.2+oid*1.5), d=Math.abs(u-p); v=d<0.14?(1-d/0.14):0; c=samplePaletteIdx(pal,0.15+oid*0.5);}
+  else if(pat===7){const h=0.5+0.5*Math.sin(u*8-t*5); v=h; c=[255,90+110*h,15];}
+  else if(pat===9||pat===52){let p=(u*3-t*2.8+oid*0.5)%1; if(p<0)p+=1; v=p<0.14?(1-p/0.14):0; c=p<0.05?[255,255,255]:samplePaletteIdx(pal,0.25+oid*0.5);}
+  else if(pat===10){const cy=t*1.3%1, d=Math.abs(Math.abs(u-0.5)-cy*0.5); v=d<0.10?(1-d/0.10)*(1-cy*0.5):0; c=samplePaletteIdx(pal,cy+t*0.2+oid*0.5);}
+  else if(pat===13){v=0.08+0.92*(0.5+0.5*Math.sin(t*6.28+oid*0.6)); c=samplePaletteIdx(pal,t*0.15+oid*0.5);}
+  else if(pat===14){const st=Math.floor(t*2)%2, seg=Math.floor(u*4); v=(seg%2===st)?0.95:0; c=samplePaletteIdx(pal,st*0.5+oid*0.5);}
+  else if(pat===17){const p=0.5+0.25*(Math.sin(u*8+t*2.5)+Math.sin(u*13-t*1.8)); v=0.35+0.65*p; c=samplePaletteIdx(pal,p+t*0.2);}
+  else if(pat===20){const w1=0.5+0.5*Math.sin(u*9+t*1.6), w2=0.5+0.5*Math.sin(u*5-t*1.1); v=0.35+0.65*(w1*0.6+w2*0.4); c=[10+30*w2,90+130*w1,160+95*v];}
+  else if(pat===21){const w=0.5+0.5*Math.sin(u*12.56-t*2.2+oid*1.5); v=0.25+0.75*w; c=hsvRgb(u*0.6+t*0.25+w*0.2,0.95,1);}
+  else if(pat===23){const p1=t*0.9%1, p2=1-p1, d=Math.min(Math.abs(u-p1),Math.abs(u-p2)); v=d<0.14?(1-d/0.14):0; c=samplePaletteIdx(pal,(Math.abs(u-p1)<Math.abs(u-p2))?0.15:0.65);}
+  else if(pat===24){const w1=0.5+0.5*Math.sin(u*7+t*1.4+oid*0.5), w2=0.5+0.5*Math.sin(u*11-t*0.9); v=0.25+0.75*(w1*0.65+w2*0.35); c=[25+95*w2,160+95*w1,110+130*w2];}
+  else if(pat===25){const p=0.5+0.48*Math.sin(t*2.4+oid*0.5), d=Math.abs(u-p); v=d<0.08?(1-d/0.08):0.04; c=samplePaletteIdx(pal,d<0.08?0.6:0.1);}
+  else if(pat===26){const ph=t*1.15%1; v=Math.min(1,0.06+Math.exp(-Math.pow((ph-0.15)*14,2))+0.75*Math.exp(-Math.pow((ph-0.34)*16,2))); c=[255,25,65];}
+  else if(pat===28){const dr=(t*1.1+((idx*37)%10)*0.1)%1, d=(1+u-dr)%1; v=d<0.25?(1-d/0.25):0; c=d<0.04?[210,255,220]:[0,235,70];}
+  else if(pat===29){const st=Math.floor(t*10), lf=u<0.5, fl=(st%4<2)?lf:!lf; v=(fl&&st%2===0)?1:0; c=lf?[255,20,20]:[20,90,255];}
+  else if(pat===30){const tk=Math.floor(t*18), h=(tk*2654435761)^oid*97, b=(h&31)===0; v=b&&Math.floor(u*4)===(h>>8&3)?1:0.04; c=v>0.5?[220,245,255]:[20,30,80];}
+  else if(pat===31){const w=0.5+0.5*Math.sin(u*12.56-t*3+oid); v=w*w; c=hsvRgb(u+t*0.35,1,1);}
+  else if(pat===32){const cy=(t*0.7+oid*0.5)%2, ed=cy<1?cy:2-cy; v=0.92; c=samplePaletteIdx(pal,u<=ed?0.15:0.65);}
+  else if(pat===34){const bar=Math.floor(u*3), loc=(u*3)%1, p=0.5+0.5*Math.sin(t*4.5+bar*2.094+oid*0.5); v=Math.abs(loc-0.5)<0.36?p:0; c=samplePaletteIdx(pal,bar*0.33+t*0.1);}
+  else if(pat===35){const cy=t*1.1%1, d=Math.abs(Math.abs(u-0.5)*2-cy); v=d<0.16?(1-d/0.16):0; c=samplePaletteIdx(pal,cy+oid*0.5);}
+  else if(pat===36){const cy=1-(t*1.1%1), d=Math.abs(Math.abs(u-0.5)*2-cy); v=d<0.16?(1-d/0.16):0; c=samplePaletteIdx(pal,(1-cy)+oid*0.5);}
+  else if(pat===39){const sh=Math.floor(idx+t*6); v=0.92; c=samplePaletteIdx(pal,(Math.floor(sh/3)%2===0)?0.12:0.62);}
+  else if(pat===40){const st=Math.floor(t*18); v=((idx+st)%5<2)?1:0; c=samplePaletteIdx(pal,u*0.5+t*0.4+oid*0.5);}
+  else if(pat===44){const sp=0.5+0.15*Math.sin(t*1.5), fl=0.55+0.45*Math.sin(u*14+t*6); v=fl; c=u<sp?[255,80+90*fl,15]:[20,170+80*fl,255];}
+  else if(pat===45){const cy=t*1.2%2, pos=cy<1?cy:2-cy, d=Math.abs(u-pos); v=d<0.12?(1-d/0.12):0; c=samplePaletteIdx(pal,cy<1?0.15:0.65);}
+  else if(pat===46){const sec=(Math.floor(t*3.5)+oid)%3, z=Math.min(2,Math.floor(u*3)); v=z===sec?1:0; c=samplePaletteIdx(pal,sec*0.33);}
+  else if(pat===47){const pos=(t*0.7+0.25*Math.sin(t*1.8)+oid*0.5)%1; let d=Math.abs(u-pos); if(d>0.5)d=1-d; v=d<0.15?(1-d/0.15):0.05; c=samplePaletteIdx(pal,pos+t*0.2);}
+  else if(pat===48){const tk=Math.floor(t*15), ctr=((tk*73)%100)/100, d=Math.abs(u-ctr); v=d<0.14?(1-d/0.14):0; c=d<0.04?[255,255,255]:[0,215,255];}
+  else if(pat===51){const st=Math.floor(t*5), on=((Math.floor(idx/3)+st)%2)===0; v=on?0.95:0.08; c=on?[255,190,45]:[215,40,165];}
+  else if(pat===53){const h=0.5+0.5*Math.sin(u*5.5+t*1.9+oid*0.5); v=0.2+0.8*h; c=[255*Math.min(1,h*1.4),220*h*h,180*Math.pow(h,4)];}
+  else{const p1=t*1.3%1, p2=1-p1, d=Math.min(Math.abs(u-p1),Math.abs(u-p2)); v=d<0.12?1:(0.18+0.25*Math.sin(u*12+t*4)); c=samplePaletteIdx(pal,u+t*0.4+oid*0.5);}
+  const s=Math.min(1,v*mul);
+  return [c[0]*s, c[1]*s, c[2]*s];
 }
 
 function calStart(){
@@ -313,24 +460,121 @@ function tick(now){
   const silent=Math.max(left,right)<0.03;
   const bal=silent?0:(right-left)/(right+left+1e-6);
   const energy=Math.sqrt(0.5*(left*left+right*right));
-  const beat=!silent && energy>prevE*1.35+0.08 && (now-lastBeat>240);
-  if(beat) lastBeat=now;
-  prevE=0.75*prevE+0.25*energy;
+  const bassE=(bands[0]+bands[1]+bands[2])*0.333;
+  const midE=(bands[4]+bands[5]+bands[6]+bands[7])*0.25;
+  const highE=(bands[10]+bands[11]+bands[12]+bands[13])*0.25;
+  const onset=!silent && ((energy>prevE*1.10+0.018) || (bassE>prevBass*1.12+0.022));
+  const autoPulse=!silent && energy>0.12 && (now-lastBeat>320);
+  const beat=(onset && (now-lastBeat>90)) || autoPulse;
+  prevBass=0.55*prevBass+0.45*bassE;
+  const bassHit=!silent && bassE>0.28;
+  const highHit=!silent && highE>0.20;
+  if(beat){
+    lastBeat=now; beatFlash=1.0; hitEnv=1.0; beatStep++;
+    const stepDir=(bal<-0.15)?1:((bal>0.15)?-1:((beatStep%16<8)?1:-1));
+    const step0=Math.max(1,Math.floor(outputs[0].px/12)), step1=Math.max(1,Math.floor(outputs[1].px/10));
+    pxCursor0=(pxCursor0+stepDir*step0+outputs[0].px)%outputs[0].px;
+    pxCursor1=(pxCursor1+stepDir*step1+outputs[1].px)%outputs[1].px;
+    /* Decide which pin/zone fires strictly on this beat (with stereo L/R swap when required) */
+    if(Math.abs(bal)>0.22 && (beatStyle===1||beatStyle===3||beatStyle===4)){
+      hitPin=0; hitMode=(bal<0)?4:6; // Swap Left (4) <-> Right (6) based on stereo balance / Swap L/R
+    }else if(beatStyle===0){
+      if(bassHit && (beatStep%4===0)) { hitPin=1; hitMode=0; }
+      else { hitPin=0; hitMode=(beatStep%2===0)?1:2; }
+    }else if(beatStyle===1){
+      if(highHit && !bassHit){ hitPin=0; hitMode=3; }
+      else if(bassHit){ hitPin=1; hitMode=3; }
+      else { hitPin=(beatStep%2); hitMode=3; }
+    }else if(beatStyle===2){
+      if(bassHit && (beatStep%2===1)){ hitPin=1; hitMode=0; }
+      else { hitPin=0; hitMode=0; }
+    }else if(beatStyle===3){
+      const z=beatStep%4;
+      if(z===3){ hitPin=1; hitMode=0; }
+      else { const sz=swapLr.checked?(2-z):z; hitPin=0; hitMode=4+sz; }
+    }else if(beatStyle===4){
+      if(bassHit){ hitPin=0; hitMode=2; }
+      else { hitPin=(beatStep%2); hitMode=3; }
+    }else if(beatStyle===5){
+      hitPin=(beatStep%5===0)?1:0; hitMode=7;
+    }else if(beatStyle===6){
+      hitPin=(beatStep%4===3)?1:0; hitMode=(beatStep%2===0)?8:9;
+    }else{
+      hitPin=(beatStep%3===2)?1:0; hitMode=10;
+    }
+  } else {
+    beatFlash=Math.max(0,beatFlash-0.05);
+    const floor=silent?0:Math.min(0.45,energy*0.55);
+    hitEnv=Math.max(floor,hitEnv-0.032);
+  }
+  prevE=0.55*prevE+0.45*energy;
+  latestEnergy += ((silent?0:energy)-latestEnergy)*0.85;
+  shortAvg = 0.60*shortAvg + 0.40*energy;
+  longAvg  = 0.985*longAvg + 0.015*energy;
+  peakEnv  = silent ? (peakEnv*0.995) : Math.max(energy, peakEnv*0.996, 0.18);
+  autoInten = silent ? 0 : Math.min(1.45, Math.max(0.55, energy / peakEnv));
 
-  stateBadge.textContent=silent?'SILENCE':(energy>0.55?'HIGH_ENERGY':(energy>0.25?'MEDIUM_ENERGY':'CALM'));
+  let candState='CALM';
+  if(silent || energy<0.03) candState='SILENCE';
+  else if(longAvg>0.22 && shortAvg<longAvg*0.48) candState='BREAKDOWN';
+  else if((longAvg>0.10 && shortAvg>longAvg*1.42 && bassE>0.32) || energy>0.58) candState='DROP';
+  else if(shortAvg>longAvg*1.18 && highE>bassE*0.95 && energy>0.24) candState='BUILDUP';
+  else if(bassE>midE*1.28 && bassE>0.22) candState='BASS';
+  else if(highE>0.24 && beat) candState='PERCUSSION';
+  else if(midE>0.18) candState='MELODY';
+  else candState='CALM';
+
+  if(candState!==curMusicState && (now-lastStateMs>(candState==='DROP'||candState==='BREAKDOWN'?0:250))){
+    curMusicState=candState;
+    lastStateMs=now;
+    if(now-lastPatMs>3000 && curMusicState!=='SILENCE' && curMusicState!=='BREAKDOWN'){
+      stateBeatCount=0;
+      beatStyle=(beatStyle+1)%BEAT_STYLES.length;
+      lastPatMs=now;
+    }
+  }else if(beat){
+    stateBeatCount++;
+    if(stateBeatCount>=8 && (now-lastPatMs>2600)){
+      stateBeatCount=0;
+      beatStyle=(beatStyle+1)%BEAT_STYLES.length;
+      lastPatMs=now;
+    }
+  }
+
+  stateBadge.textContent=curMusicState==='SILENCE'||curMusicState==='BREAKDOWN'?(curMusicState+' (BLACKOUT)'):curMusicState;
   balBadge.textContent='BAL: '+(bal>=0?'+':'')+bal.toFixed(2);
   beatBadge.className='badge'+(beat?' on-v':'');
 
+  const pSel=+palSel.value;
+  if(pSel<0){
+    if(curMusicState==='DROP') activePal=13;
+    else if(curMusicState==='BUILDUP'||curMusicState==='MELODY') activePal=11;
+    else if(curMusicState==='PERCUSSION') activePal=12;
+    else if(curMusicState==='BASS') activePal=10;
+    else activePal=17;
+  }else activePal=pSel;
+
   const mode=modeSel.value;
-  if(!power||mode==='sleep') clusters=[];
+  const spd=(0.25+(+spdRange.value/100)*1.5);
+  animPhase=(animPhase+0.012*spd)%1000;
+  const patVal=+patSel.value;
+  patBadge.textContent=(mode==='auto'&&patVal===255)?('SYNC: '+BEAT_STYLES[beatStyle]):('PAT: #'+(patVal===255?0:patVal));
+
+  if(!power||mode==='sleep'||(mode==='auto'&&(curMusicState==='SILENCE'||curMusicState==='BREAKDOWN'))) clusters=[];
   else if(mode==='ambient'&&clusters.length<3){
     clusters.push({out:0,pos:0.5,w:0.22,col:samplePalette(now*0.0002),age:0,life:2200,vel:0.06});
-    clusters.push({out:1,pos:0.5,w:0.22,col:samplePalette(now*0.0002+0.4),age:0,life:2200,vel:-0.06});
-  }else if(beat||(energy>0.12&&clusters.length<2)){
-    colorCursor=(colorCursor+0.17)%1;
-    const pos=mode==='stereo'?(0.5+0.4*bal):(0.5+0.35*bal);
+    clusters.push({out:1,pos:0.5,w:0.22,col:samplePalette(now*0.0002+0.5),age:0,life:2200,vel:-0.06});
+  }else if(mode==='auto'&&beat){
+    colorCursor=(colorCursor+0.5)%1;
     for(let o=0;o<2;o++){
-      clusters.push({out:o,pos,w:0.12+0.2*energy,col:samplePalette(colorCursor+o*0.3),age:0,life:480,vel:0});
+      const fl=(Math.floor(now/240)%2)===0;
+      clusters.push({out:o,pos:fl?0.06:0.94,w:0.14,col:samplePalette(colorCursor+o*0.5),age:0,life:210,vel:fl?2.1:-2.1});
+    }
+  }else if(mode==='stereo'&&(beat||(energy>0.12&&clusters.length<2))){
+    colorCursor=(colorCursor+0.5)%1;
+    const pos=0.5+0.4*bal;
+    for(let o=0;o<2;o++){
+      clusters.push({out:o,pos,w:0.12+0.2*energy,col:samplePalette(colorCursor+o*0.5),age:0,life:480,vel:0});
     }
   }
   clusters=clusters.filter(c=>{c.age+=16;c.pos=Math.max(0.05,Math.min(0.95,c.pos+c.vel*0.016));return c.age<c.life;});
@@ -346,16 +590,47 @@ function drawStrips(){
   for(let o=0;o<2;o++){
     const n=outputs[o].px, y=o===0?52:124;
     ctx.fillStyle='#94A3B8'; ctx.font='12px Segoe UI';
-    ctx.fillText(`Output ${o+1} (GPIO ${18+o}) — ${n} px${cal.active&&cal.out===o?' [CALIBRATING]':''}`,16,y-22);
+    const pinLbl=o===0?'Pin 1 (D5 / Wall Perimeter)':'Pin 2 (D19 / TV Backlight)';
+    ctx.fillText(`${pinLbl} — ${n} px${cal.active&&cal.out===o?' [CALIBRATING]':''}`,16,y-22);
     const step=(w-40)/n, rad=Math.max(2,Math.min(8,step*0.38));
+    const mode=modeSel.value;
+    const patVal=+patSel.value;
+    const isBeatSync=(mode==='auto'&&patVal===255);
+    const activePat=(patVal===255)?23:patVal;
+    const colA=samplePaletteIdx(activePal,0.12), colB=samplePaletteIdx(activePal,0.62);
     for(let i=0;i<n;i++){
-      let cr=18,cg=18,cb=30;
+      let cr=10,cg=10,cb=16;
       if(cal.active&&cal.out===o){
         if(i===n-1&&calMarker.checked){cr=239;cg=40;cb=40;}
         else{cr=cal.color[0]*0.55;cg=cal.color[1]*0.55;cb=cal.color[2]*0.55;}
-      }else if(power&&modeSel.value!=='sleep'){
-        if(modeSel.value==='static'){cr=168*bright;cg=85*bright;cb=247*bright;}
-        else{
+      }else if(power&&mode!=='sleep'){
+        if(mode==='static'){cr=168*bright;cg=85*bright;cb=247*bright;}
+        else if(isBeatSync){
+          if(curMusicState!=='SILENCE'&&curMusicState!=='BREAKDOWN'&&hitEnv>0.03&&o===hitPin){
+            const u=i/(n-1);
+            let lit=false;
+            if(hitMode===0) lit=true; // Full strip / TV backlight
+            else if(hitMode===1) lit=(u>=0.30&&u<=0.70); // Top horizontal bar only
+            else if(hitMode===2) lit=(u<=0.24||u>=0.76); // Twin Left+Right vertical legs only
+            else if(hitMode===3) lit=(i===(o===0?pxCursor0:pxCursor1)); // Single 1-pixel hit!
+            else if(hitMode===4) lit=(u<=0.28); // Left bar only
+            else if(hitMode===5) lit=(u>=0.30&&u<=0.70); // Top bar only
+            else if(hitMode===6) lit=(u>=0.72); // Right bar only
+            else if(hitMode===7){const c=(o===0?pxCursor0:pxCursor1); lit=(i===c||i===(n-1-c));} // Dual 1-px mirror
+            else if(hitMode===8) lit=(Math.floor(u*6)%2===0); // Even 6-segments
+            else if(hitMode===9) lit=(Math.floor(u*6)%2===1); // Odd 6-segments
+            else if(hitMode===10){const r=Math.max(0.06,(1-hitEnv)*0.55); lit=(Math.abs(Math.abs(u-0.5)-r)<0.09);} // Center-out burst
+            if(lit){
+              const col=(o===0)?colA:colB;
+              const gain=Math.min(1.0, hitEnv*autoInten)*bright;
+              cr=col[0]*gain; cg=col[1]*gain; cb=col[2]*gain;
+            }
+          }
+        }else if(mode==='animated'||patVal!==255){
+          const mul=mode==='animated'?1:Math.min(1.25,0.20+latestEnergy*1.20+beatFlash*0.55);
+          const pc=evalPattern(activePat,i/(n-1),i,animPhase,activePal,o,mul);
+          cr=pc[0]*bright; cg=pc[1]*bright; cb=pc[2]*bright;
+        }else{
           for(const c of clusters){
             if(c.out!==o) continue;
             const center=c.pos*(n-1), hw=Math.max(1,c.w*n*0.5), d=Math.abs(i-center)/hw;

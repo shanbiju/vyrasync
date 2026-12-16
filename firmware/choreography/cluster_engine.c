@@ -109,12 +109,18 @@ void vyra_choreo_init(vyra_choreo_t *ch) {
     ch->stereo_separation = 0.85f;
     ch->intensity = 0.85f;
     ch->auto_palette = true;
+    ch->palette_idx = 10;
     ch->static_color = (vyra_rgb_t){168, 85, 247};
     ch->anim_pattern = 255;
     ch->anim_speed = 50;
     ch->anim_audio_react = true;
     ch->pattern_hold_sec = 10;
     ch->pat_blend = 1.0f;
+    ch->auto_wled_active = true;
+    ch->auto_wled_pat = 23;
+    ch->locked_bpm = 124.0f;
+    ch->peak_env = 0.35f;
+    ch->auto_inten = 1.0f;
 }
 
 uint8_t vyra_choreo_active_count(const vyra_choreo_t *ch) {
@@ -128,8 +134,11 @@ uint8_t vyra_choreo_active_count(const vyra_choreo_t *ch) {
 void vyra_choreo_step(vyra_choreo_t *ch, float dt_ms, const vyra_audio_features_t *feat,
                       vyra_music_state_t state, const vyra_output_config_t *outputs,
                       uint8_t num_outputs) {
-    float spd = (ch->mode == VYRA_MODE_ANIMATED) ? (0.25f + ((float)ch->anim_speed / 100.0f) * 1.5f) : (0.5f + ch->latest_energy * 1.2f);
-    ch->ambient_phase = fmodf(ch->ambient_phase + dt_ms * 0.0004f * spd, 1000.0f);
+    float bpm_mul = (ch->locked_bpm >= 60.0f && ch->locked_bpm <= 190.0f) ? (ch->locked_bpm / 120.0f) : 1.0f;
+    float spd = (ch->mode == VYRA_MODE_ANIMATED)
+                ? (0.25f + ((float)ch->anim_speed / 100.0f) * 1.5f)
+                : (bpm_mul * (0.55f + ch->latest_energy * 1.45f + ch->beat_flash * 0.65f));
+    ch->ambient_phase = fmodf(ch->ambient_phase + dt_ms * 0.00075f * spd, 1000.0f);
     if (ch->pat_blend < 1.0f) {
         ch->pat_blend = fminf(1.0f, ch->pat_blend + dt_ms * 0.00125f);
     }
@@ -170,12 +179,23 @@ void vyra_choreo_step(vyra_choreo_t *ch, float dt_ms, const vyra_audio_features_
     if (ch->mode == VYRA_MODE_ANIMATED || ch->mode == VYRA_MODE_AUTOMATIC) {
         float e = feat->stereo.is_silent ? 0.0f : feat->combined_energy;
         float b = feat->stereo.is_silent ? 0.0f : fmaxf(feat->sub_bass, feat->bass);
-        ch->latest_energy += (e - ch->latest_energy) * 0.35f;
-        ch->latest_bass += (b - ch->latest_bass) * 0.45f;
+        ch->latest_energy += (e - ch->latest_energy) * 0.85f;
+        ch->latest_bass += (b - ch->latest_bass) * 0.90f;
+        if (feat->stereo.is_silent) {
+            ch->peak_env *= 0.995f;
+            ch->auto_inten = 0.0f;
+        } else {
+            ch->peak_env = fmaxf(0.18f, fmaxf(e, ch->peak_env * 0.996f));
+            float norm_e = e / ch->peak_env;
+            ch->auto_inten = fminf(1.45f, fmaxf(0.55f, norm_e));
+        }
         if (feat->beat_detected && !feat->stereo.is_silent) {
             ch->beat_flash = 1.0f;
+            ch->hit_env = 1.0f;
         } else {
-            ch->beat_flash = fmaxf(0.0f, ch->beat_flash - dt_ms * 0.006f);
+            ch->beat_flash = fmaxf(0.0f, ch->beat_flash - dt_ms * 0.005f);
+            float floor_e = feat->stereo.is_silent ? 0.0f : fminf(0.45f, ch->latest_energy * 0.55f);
+            ch->hit_env = fmaxf(floor_e, ch->hit_env - dt_ms * 0.0032f);
         }
         if (ch->mode == VYRA_MODE_ANIMATED) {
             if (ch->anim_pattern == 255) {
@@ -210,6 +230,7 @@ void vyra_choreo_step(vyra_choreo_t *ch, float dt_ms, const vyra_audio_features_
         ch->latest_energy = 0.0f;
         ch->latest_bass = 0.0f;
         ch->beat_flash = 0.0f;
+        ch->hit_env = 0.0f;
         for (int i = 0; i < VYRA_CLUSTER_POOL_SIZE; ++i) {
             if (ch->pool[i].active) {
                 ch->pool[i].lifetime_ms = fminf(ch->pool[i].lifetime_ms, ch->pool[i].age_ms + 30.0f);
@@ -280,17 +301,74 @@ void vyra_choreo_step(vyra_choreo_t *ch, float dt_ms, const vyra_audio_features_
     static uint32_t s_step_idx = 0;
     s_step_idx++;
     uint8_t phase = (uint8_t)((s_step_idx / 4U) % 4U);
-    if (ch->mode == VYRA_MODE_AUTOMATIC) {
-        float hold = (ch->pattern_hold_sec >= 3) ? (float)ch->pattern_hold_sec : 10.0f;
+    if (ch->mode == VYRA_MODE_AUTOMATIC && !(ch->stereo_enabled && ch->stereo_mode == VYRA_STEREO_DUAL_OUTPUT_SPLIT)) {
         ch->pat_elapsed_s += dt_s;
-        if (ch->pat_elapsed_s >= hold) {
-            ch->pat_elapsed_s = 0.0f;
-            ch->prev_anim_pat = ch->auto_wled_pat;
-            ch->auto_pat_idx = (uint8_t)((ch->auto_pat_idx + 1U) % 55U);
-            ch->auto_wled_pat = ch->auto_pat_idx;
-            ch->auto_wled_active = ((ch->auto_pat_idx % 2U) == 1U);
-            ch->pat_blend = 0.0f;
+        if (state != ch->prev_music_state) {
+            ch->prev_music_state = state;
+            if (ch->pat_elapsed_s >= 3.0f && state != VYRA_STATE_SILENCE && state != VYRA_STATE_BREAKDOWN) {
+                ch->state_beat_count = 0;
+                ch->beat_style = (uint8_t)((ch->beat_style + 1U) % 8U);
+                ch->pat_elapsed_s = 0.0f;
+            }
+        } else if (feat->beat_detected || pred_beat) {
+            ch->state_beat_count++;
+            if (ch->state_beat_count >= 8U && ch->pat_elapsed_s >= 2.6f) {
+                ch->state_beat_count = 0;
+                ch->beat_style = (uint8_t)((ch->beat_style + 1U) % 8U);
+                ch->pat_elapsed_s = 0.0f;
+            }
         }
+
+        if (feat->beat_detected || pred_beat || feat->onset_detected) {
+            ch->hit_env = 1.0f;
+            ch->beat_step++;
+            float sbal = ch->swap_lr ? -feat->stereo.balance : feat->stereo.balance;
+            int step_dir = (sbal < -0.15f) ? 1 : ((sbal > 0.15f) ? -1 : (((ch->beat_step % 16U) < 8U) ? 1 : -1));
+            uint16_t n0 = (num_outputs > 0 && outputs[0].pixel_count > 0) ? outputs[0].pixel_count : 30U;
+            uint16_t n1 = (num_outputs > 1 && outputs[1].pixel_count > 0) ? outputs[1].pixel_count : 30U;
+            int step0 = (n0 >= 12U) ? (int)(n0 / 12U) : 1;
+            int step1 = (n1 >= 10U) ? (int)(n1 / 10U) : 1;
+            ch->px_cursor[0] = (uint16_t)(((int)ch->px_cursor[0] + step_dir * step0 + (int)n0) % (int)n0);
+            ch->px_cursor[1] = (uint16_t)(((int)ch->px_cursor[1] + step_dir * step1 + (int)n1) % (int)n1);
+
+            bool bass_hit = (feat->sub_bass > 0.30f || feat->bass > 0.35f);
+            bool high_hit = (feat->presence > 0.25f || feat->treble > 0.25f);
+            if (ch->stereo_enabled && fabsf(sbal) > 0.22f && (ch->beat_style == 1U || ch->beat_style == 3U || ch->beat_style == 4U)) {
+                ch->hit_pin = 0;
+                ch->hit_mode = (sbal < 0.0f) ? 4U : 6U; /* Swap Left (4) <-> Right (6) on stereo pan */
+            } else if (ch->beat_style == 0U) {
+                if (bass_hit && (ch->beat_step % 4U) == 0U && num_outputs >= 2) { ch->hit_pin = 1; ch->hit_mode = 0; }
+                else { ch->hit_pin = 0; ch->hit_mode = ((ch->beat_step % 2U) == 0U) ? 1U : 2U; }
+            } else if (ch->beat_style == 1U) {
+                if (high_hit && !bass_hit) { ch->hit_pin = 0; ch->hit_mode = 3; }
+                else if (bass_hit && num_outputs >= 2) { ch->hit_pin = 1; ch->hit_mode = 3; }
+                else { ch->hit_pin = (num_outputs >= 2) ? (uint8_t)(ch->beat_step % 2U) : 0U; ch->hit_mode = 3; }
+            } else if (ch->beat_style == 2U) {
+                if (bass_hit && (ch->beat_step % 2U) == 1U && num_outputs >= 2) { ch->hit_pin = 1; ch->hit_mode = 0; }
+                else { ch->hit_pin = 0; ch->hit_mode = 0; }
+            } else if (ch->beat_style == 3U) {
+                uint8_t z = (uint8_t)(ch->beat_step % 4U);
+                if (z == 3U && num_outputs >= 2) { ch->hit_pin = 1; ch->hit_mode = 0; }
+                else {
+                    uint8_t sz = ch->swap_lr ? (uint8_t)(2U - (z % 3U)) : (uint8_t)(z % 3U);
+                    ch->hit_pin = 0; ch->hit_mode = (uint8_t)(4U + sz);
+                }
+            } else if (ch->beat_style == 4U) {
+                if (bass_hit) { ch->hit_pin = 0; ch->hit_mode = 2; }
+                else { ch->hit_pin = (num_outputs >= 2) ? (uint8_t)(ch->beat_step % 2U) : 0U; ch->hit_mode = 3; }
+            } else if (ch->beat_style == 5U) {
+                ch->hit_pin = ((ch->beat_step % 5U) == 0U && num_outputs >= 2) ? 1U : 0U;
+                ch->hit_mode = 7U;
+            } else if (ch->beat_style == 6U) {
+                ch->hit_pin = ((ch->beat_step % 4U) == 3U && num_outputs >= 2) ? 1U : 0U;
+                ch->hit_mode = ((ch->beat_step % 2U) == 0U) ? 8U : 9U;
+            } else {
+                ch->hit_pin = ((ch->beat_step % 3U) == 2U && num_outputs >= 2) ? 1U : 0U;
+                ch->hit_mode = 10U;
+            }
+        }
+        ch->auto_wled_active = false;
+        return;
     } else {
         ch->auto_wled_active = false;
     }
@@ -314,12 +392,18 @@ void vyra_choreo_step(vyra_choreo_t *ch, float dt_ms, const vyra_audio_features_
         float bright = fminf(1.0f, ((feat->beat_detected || pred_beat) ? 0.58f : 0.35f) + band_energy * ch->intensity * 1.45f);
 
         if (outputs[o].freq_zone == VYRA_FREQ_BASS || ch->mode == VYRA_MODE_BASS) {
-            /* Punchy bass/backlight flash: full or alternating wide bars with fast snap-off */
-            float pos = (feat->sub_bass > 0.28f || state == VYRA_STATE_DROP) ? 0.50f
-                        : ((s_step_idx % 2U == 0U) ? 0.25f : 0.75f);
-            float w = (pos == 0.50f) ? 1.0f : (0.34f + 0.22f * band_energy);
-            spawn_cluster(ch, outputs[o].output_id, pos, w, col, bright, 0.0f,
-                          145.0f, VYRA_PATTERN_STATIC, bal);
+            if (ch->mode == VYRA_MODE_AUTOMATIC && !(ch->stereo_enabled && ch->stereo_mode == VYRA_STEREO_DUAL_OUTPUT_SPLIT)) {
+                /* In Automatic mode, Pin 2 / Bass zone runs the flowing pattern; only add subtle bass comets on strong drops */
+                if ((feat->beat_detected || pred_beat) && feat->sub_bass > 0.36f) {
+                    bool from_left = (s_step_idx % 2U == 0U);
+                    spawn_cluster(ch, outputs[o].output_id, from_left ? 0.08f : 0.92f, 0.22f,
+                                  col, bright * 0.85f, from_left ? 1.8f : -1.8f, 220.0f, VYRA_PATTERN_LINEAR, bal);
+                }
+            } else {
+                /* Dedicated Bass Mode: flowing center-out pulse instead of static blink */
+                spawn_cluster(ch, outputs[o].output_id, 0.50f, 0.26f + 0.35f * band_energy, col, bright, 0.0f,
+                              190.0f, VYRA_PATTERN_EXPAND, bal);
+            }
             continue;
         }
 
@@ -348,6 +432,13 @@ void vyra_choreo_step(vyra_choreo_t *ch, float dt_ms, const vyra_audio_features_
             float pos = 0.15f + 0.70f * fmodf((float)s_step_idx * 0.37f, 1.0f);
             spawn_cluster(ch, outputs[o].output_id, pos, 0.20f, col, bright * 0.85f,
                           (s_step_idx % 2U == 0U) ? 0.45f : -0.45f, 300.0f, VYRA_PATTERN_PING_PONG, bal);
+        } else if (ch->mode == VYRA_MODE_AUTOMATIC) {
+            /* In Automatic mode, only add crisp traveling comet accents on beats (pattern engine drives the base choreography) */
+            if (feat->beat_detected || pred_beat) {
+                bool from_left = (s_step_idx % 2U == 0U);
+                spawn_cluster(ch, outputs[o].output_id, from_left ? 0.06f : 0.94f, 0.14f,
+                              c_sec, bright * 0.75f, from_left ? 2.1f : -2.1f, 210.0f, VYRA_PATTERN_LINEAR, bal);
+            }
         } else if (ch->mode == VYRA_MODE_RAVE || state == VYRA_STATE_DROP) {
             /* Drop / Rave: Video-style Top bar vs Twin Side bars alternating, or full flash on heavy sub-bass */
             if ((feat->beat_detected || pred_beat) && feat->sub_bass > 0.34f) {
@@ -831,13 +922,46 @@ void vyra_choreo_render_output(const vyra_choreo_t *ch, const vyra_output_config
         return;
     }
 
-    if (ch->mode == VYRA_MODE_ANIMATED ||
-        (ch->mode == VYRA_MODE_AUTOMATIC && ch->auto_wled_active && out->freq_zone == VYRA_FREQ_ALL && ch->latest_energy > 0.02f)) {
+    if (ch->mode == VYRA_MODE_AUTOMATIC && !(ch->stereo_enabled && ch->stereo_mode == VYRA_STEREO_DUAL_OUTPUT_SPLIT)) {
+        if (ch->hit_env > 0.03f && out->output_id == ch->hit_pin) {
+            vyra_rgb_t col = sample_palette(ch->palette_idx, (out->output_id == 0) ? 0.12f : 0.62f);
+            float e = fminf(1.0f, ch->hit_env * ch->auto_inten) * out_scale;
+            uint16_t cur = (out->output_id < 2) ? (ch->px_cursor[out->output_id] % n) : 0U;
+            for (uint16_t i = 0; i < n; ++i) {
+                uint16_t idx = out->reversed ? (uint16_t)(n - 1U - i) : i;
+                float u = (n > 1U) ? ((float)idx / (float)(n - 1U)) : 0.5f;
+                bool lit = false;
+                if (ch->hit_mode == 0U) lit = true;
+                else if (ch->hit_mode == 1U) lit = (u >= 0.30f && u <= 0.70f);
+                else if (ch->hit_mode == 2U) lit = (u <= 0.24f || u >= 0.76f);
+                else if (ch->hit_mode == 3U) lit = (idx == cur);
+                else if (ch->hit_mode == 4U) lit = (u <= 0.28f);
+                else if (ch->hit_mode == 5U) lit = (u >= 0.30f && u <= 0.70f);
+                else if (ch->hit_mode == 6U) lit = (u >= 0.72f);
+                else if (ch->hit_mode == 7U) lit = (idx == cur || idx == (uint16_t)(n - 1U - cur));
+                else if (ch->hit_mode == 8U) lit = (((int)(u * 6.0f) % 2) == 0);
+                else if (ch->hit_mode == 9U) lit = (((int)(u * 6.0f) % 2) == 1);
+                else if (ch->hit_mode == 10U) {
+                    float r = fmaxf(0.06f, (1.0f - ch->hit_env) * 0.55f);
+                    lit = (fabsf(fabsf(u - 0.5f) - r) < 0.09f);
+                }
+                if (lit) {
+                    pixel_buf[i].r = (uint8_t)(col.r * e);
+                    pixel_buf[i].g = (uint8_t)(col.g * e);
+                    pixel_buf[i].b = (uint8_t)(col.b * e);
+                }
+            }
+        }
+        return;
+    }
+
+    if (ch->mode == VYRA_MODE_ANIMATED) {
         float t = ch->ambient_phase;
-        uint8_t pal = ch->auto_palette ? 0 : ch->palette_idx;
+        uint8_t pal = ch->palette_idx;
         float inten = fmaxf(0.25f, fminf(1.60f, ch->intensity));
         bool audio_live = (ch->mode == VYRA_MODE_AUTOMATIC) || (ch->anim_audio_react && (ch->latest_energy > 0.02f || ch->beat_flash > 0.02f));
-        float audio_mul = audio_live ? fminf(1.25f, 0.25f + ch->latest_energy * 1.15f + ch->beat_flash * 0.50f) : 1.0f;
+        float zone_e = (out->freq_zone == VYRA_FREQ_BASS) ? ch->latest_bass : ch->latest_energy;
+        float audio_mul = audio_live ? fminf(1.25f, 0.20f + zone_e * 1.20f + ch->beat_flash * 0.55f) : 1.0f;
         uint8_t active_pat = (ch->mode == VYRA_MODE_AUTOMATIC)
                              ? ch->auto_wled_pat
                              : ((ch->anim_pattern == 255) ? ch->auto_pat_idx : ch->anim_pattern);
@@ -858,7 +982,9 @@ void vyra_choreo_render_output(const vyra_choreo_t *ch, const vyra_output_config
             pixel_buf[i].g = (uint8_t)(c.g * out_scale);
             pixel_buf[i].b = (uint8_t)(c.b * out_scale);
         }
-        return;
+        if (ch->mode == VYRA_MODE_ANIMATED) {
+            return;
+        }
     }
 
     for (int ci = 0; ci < VYRA_CLUSTER_POOL_SIZE; ++ci) {
