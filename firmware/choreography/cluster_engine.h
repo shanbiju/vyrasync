@@ -50,6 +50,7 @@ typedef struct {
     uint32_t beat_step;
     float peak_env;
     float auto_inten;
+    float prev_sub_bass;
 } vyra_choreo_t;
 
 void vyra_choreo_init(vyra_choreo_t *ch);

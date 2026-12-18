@@ -262,7 +262,7 @@ void vyra_net_handle_command_json(const char *txt) {
         if (p < 0) {
             s_ctx->choreo->auto_palette = true;
             s_ctx->config->palette_idx = 255;
-        } else if (p < 18) {
+        } else if (p < 30) {
             s_ctx->choreo->auto_palette = false;
             s_ctx->choreo->palette_idx = (uint8_t)p;
             s_ctx->config->palette_idx = (uint8_t)p;
@@ -328,7 +328,7 @@ void vyra_net_handle_command_json(const char *txt) {
         const cJSON *ar = cJSON_GetObjectItem(root, "audio_react");
         const cJSON *hs = cJSON_GetObjectItem(root, "hold_sec");
         const cJSON *persist_p = cJSON_GetObjectItem(root, "persist");
-        if (cJSON_IsNumber(pat) && ((pat->valueint >= 0 && pat->valueint <= 54) || pat->valueint == 255 || pat->valueint < 0)) {
+        if (cJSON_IsNumber(pat) && ((pat->valueint >= 0 && pat->valueint <= 69) || pat->valueint == 255 || pat->valueint < 0)) {
             uint8_t pval = (pat->valueint < 0) ? 255 : (uint8_t)pat->valueint;
             if (s_ctx->choreo->anim_pattern != pval) {
                 s_ctx->choreo->prev_anim_pat = (s_ctx->choreo->anim_pattern == 255) ? s_ctx->choreo->auto_pat_idx : s_ctx->choreo->anim_pattern;

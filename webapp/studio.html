@@ -39,7 +39,8 @@ canvas{width:100%;background:#07070D;border:1px solid var(--bd);border-radius:8p
   </div>
   <div class="row" style="margin:0">
     <span id="stateBadge" class="badge on-c">SILENCE</span>
-    <span id="patBadge" class="badge on-v">PAT: --</span>
+    <span id="patBadge" class="badge on-v">AUTO #1</span>
+    <span id="colBadge" class="badge on-c">COL: Emerald &amp; Blush</span>
     <span id="bpmBadge" class="badge">BPM: --</span>
     <span id="beatBadge" class="badge">BEAT</span>
     <span id="balBadge" class="badge">BAL: 0.00</span>
@@ -77,7 +78,9 @@ canvas{width:100%;background:#07070D;border:1px solid var(--bd);border-radius:8p
       <option value="static">Static</option>
       <option value="sleep">Sleep</option>
     </select>
-    <label>Pattern</label>
+    <label>Auto Pattern (100)</label>
+    <select id="autoPatSel"></select>
+    <label>No-Audio Pattern</label>
     <select id="patSel">
       <option value="255">Auto Cycle</option>
       <option value="23">24. Dual Comet Clash</option>
@@ -129,6 +132,18 @@ canvas{width:100%;background:#07070D;border:1px solid var(--bd);border-radius:8p
         <option value="15">Duo: Mint &amp; Electric Coral</option>
         <option value="16">Duo: Gold &amp; Deep Indigo</option>
         <option value="17">Duo: Cyan &amp; Warm Tungsten</option>
+        <option value="18">Duo: Neon Lime &amp; Purple</option>
+        <option value="19">Duo: Deep Red &amp; Cyan</option>
+        <option value="20">Duo: Peach &amp; Royal Blue</option>
+        <option value="21">Duo: Ultraviolet &amp; Ice</option>
+        <option value="22">Duo: Toxic Green &amp; Pink</option>
+        <option value="23">Duo: Tangerine &amp; Teal</option>
+        <option value="24">Duo: Rose Gold &amp; Navy</option>
+        <option value="25">Duo: Yellow &amp; Magenta</option>
+        <option value="26">Duo: Aqua &amp; Blood Orange</option>
+        <option value="27">Duo: White &amp; Cobalt</option>
+        <option value="28">Tri: Rave RGB</option>
+        <option value="29">Tri: Synthwave</option>
       </optgroup>
       <optgroup label="Classic Palettes">
         <option value="0">Purple &amp; Cyan</option>
@@ -217,18 +232,44 @@ const PALETTES=[
   [[239,35,60],[220,20,60],[240,248,255],[255,255,255]], // 14: Crimson & Ice White
   [[16,185,129],[52,211,153],[255,90,95],[255,130,110]], // 15: Mint & Electric Coral
   [[250,204,21],[245,158,11],[67,56,202],[99,102,241]],  // 16: Gold & Deep Indigo
-  [[0,230,255],[56,189,248],[255,180,90],[255,215,150]]  // 17: Cyan & Warm Tungsten
+  [[0,230,255],[56,189,248],[255,180,90],[255,215,150]],  // 17: Cyan & Warm Tungsten
+  [[163,230,53],[132,204,22],[168,85,247],[126,34,206]], // 18: Neon Lime & Purple
+  [[220,38,38],[239,68,68],[6,182,212],[34,211,238]],    // 19: Deep Red & Cyan
+  [[253,186,116],[251,146,60],[37,99,235],[29,78,216]],  // 20: Peach & Royal Blue
+  [[109,40,217],[139,92,246],[248,250,252],[226,232,240]],// 21: UV & Ice
+  [[34,197,94],[16,185,129],[244,63,94],[236,72,153]],   // 22: Toxic Green & Pink
+  [[249,115,22],[234,88,12],[20,184,166],[13,148,136]],  // 23: Tangerine & Teal
+  [[251,113,133],[244,114,182],[30,58,138],[59,130,246]],// 24: Rose Gold & Navy
+  [[250,204,21],[234,179,8],[217,70,239],[192,38,211]],  // 25: Yellow & Magenta
+  [[45,212,191],[34,211,238],[239,68,68],[249,115,22]],  // 26: Aqua & Blood Orange
+  [[255,255,255],[226,232,240],[29,78,216],[37,99,235]], // 27: White & Cobalt
+  [[255,30,30],[34,255,80],[30,100,255],[255,255,255]],  // 28: Rave RGB
+  [[236,72,153],[139,92,246],[34,211,238],[244,63,94]]   // 29: Synthwave
 ];
-const BEAT_STYLES=[
-  'Video 4: Top ↔ Sides ↔ TV',
-  '1-Pixel Beat Stepper',
-  'Video 1: TV Bass ↔ Wall Drop',
-  '3-Zone Step (L → Top → R → TV)',
-  '1-Pixel + Twin Drop',
-  'Dual 1-Pixel Mirror Clash',
-  '6-Segment Beat Flip',
-  'Center-Out Beat Burst'
+const PAL_NAMES=[
+  'Purple & Cyan','Cyberpunk','Electronic','Neon','Concert','Ocean','Sunset','Warm','Minimal','Green & Purple',
+  'Duo: Emerald & Blush','Duo: Violet & Amber','Duo: Ice & Magenta','Duo: Cobalt & Magenta','Duo: Crimson & Ice',
+  'Duo: Mint & Coral','Duo: Gold & Indigo','Duo: Cyan & Tungsten','Duo: Lime & Purple','Duo: Red & Cyan',
+  'Duo: Peach & Royal','Duo: UV & Ice','Duo: Toxic & Pink','Duo: Tangerine & Teal','Duo: RoseGold & Navy',
+  'Duo: Yellow & Magenta','Duo: Aqua & Orange','Duo: White & Cobalt','Tri: Rave RGB','Tri: Synthwave'
 ];
+const DROP_PALS=[10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29];
+let dropPalIdx=0;
+const GEO_NAMES=[
+  'Full Strip','Top Bar','Twin Sides','1-Pixel Step','Left Bar','Right Bar','Dual 1-Px Mirror',
+  'Even 6-Seg','Odd 6-Seg','Center-Out Burst','Outside-In Implode','Twin Comet','Quarter Sweep',
+  '3-Px Knight Rider','2-Px Twin Dots','Even 10-Seg','Odd 10-Seg','Center 50%','Outer Tips','1-Px Sparkle'
+];
+const ROUTE_NAMES=['TV Bass Alt','Video4 Flip','Dual Contrast','Stereo L/R Swap','Strobe Burst'];
+(function fillAutoSel(){
+  const sel=document.getElementById('autoPatSel');
+  let h='<option value="-1">Auto (All 100 + Bass-Drop Switch)</option>';
+  for(let i=0;i<100;i++){
+    const g=i%20, r=Math.floor(i/20);
+    h+=`<option value="${i}">${i+1}. ${GEO_NAMES[g]} (${ROUTE_NAMES[r]})</option>`;
+  }
+  sel.innerHTML=h;
+})();
 let animPhase=0, curAutoPat=23, curMusicState='CALM', stateBeatCount=0, beatStep=0, beatStyle=0;
 let activePal=10, beatFlash=0, latestEnergy=0, shortAvg=0, longAvg=0, peakEnv=0.35, autoInten=1.0, lastStateMs=0, lastPatMs=0, prevBass=0;
 let pxCursor0=0, pxCursor1=0, hitPin=0, hitMode=0, hitEnv=0;
@@ -475,32 +516,25 @@ function tick(now){
     const step0=Math.max(1,Math.floor(outputs[0].px/12)), step1=Math.max(1,Math.floor(outputs[1].px/10));
     pxCursor0=(pxCursor0+stepDir*step0+outputs[0].px)%outputs[0].px;
     pxCursor1=(pxCursor1+stepDir*step1+outputs[1].px)%outputs[1].px;
-    /* Decide which pin/zone fires strictly on this beat (with stereo L/R swap when required) */
-    if(Math.abs(bal)>0.22 && (beatStyle===1||beatStyle===3||beatStyle===4)){
-      hitPin=0; hitMode=(bal<0)?4:6; // Swap Left (4) <-> Right (6) based on stereo balance / Swap L/R
-    }else if(beatStyle===0){
-      if(bassHit && (beatStep%4===0)) { hitPin=1; hitMode=0; }
-      else { hitPin=0; hitMode=(beatStep%2===0)?1:2; }
-    }else if(beatStyle===1){
-      if(highHit && !bassHit){ hitPin=0; hitMode=3; }
-      else if(bassHit){ hitPin=1; hitMode=3; }
-      else { hitPin=(beatStep%2); hitMode=3; }
-    }else if(beatStyle===2){
-      if(bassHit && (beatStep%2===1)){ hitPin=1; hitMode=0; }
-      else { hitPin=0; hitMode=0; }
-    }else if(beatStyle===3){
-      const z=beatStep%4;
-      if(z===3){ hitPin=1; hitMode=0; }
-      else { const sz=swapLr.checked?(2-z):z; hitPin=0; hitMode=4+sz; }
-    }else if(beatStyle===4){
-      if(bassHit){ hitPin=0; hitMode=2; }
-      else { hitPin=(beatStep%2); hitMode=3; }
-    }else if(beatStyle===5){
-      hitPin=(beatStep%5===0)?1:0; hitMode=7;
-    }else if(beatStyle===6){
-      hitPin=(beatStep%4===3)?1:0; hitMode=(beatStep%2===0)?8:9;
+    const aSel=+autoPatSel.value;
+    const styleIdx=(aSel>=0&&aSel<100)?aSel:beatStyle;
+    const geo=styleIdx%20, route=Math.floor(styleIdx/20);
+    if(geo===19){
+      pxCursor0=(beatStep*37+13)%outputs[0].px;
+      pxCursor1=(beatStep*29+7)%outputs[1].px;
+    }
+    if(route===0){
+      hitPin=(bassHit&&(beatStep%3===0))?1:0; hitMode=geo;
+    }else if(route===1){
+      if(bassHit&&(beatStep%4===0)){hitPin=1;hitMode=0;}
+      else{hitPin=0;hitMode=(beatStep%2===0)?geo:(geo===1?2:1);}
+    }else if(route===2){
+      hitPin=2; hitMode=geo; // 2 = both pins active in contrasting tones!
+    }else if(route===3){
+      if(Math.abs(bal)>0.20){hitPin=0;hitMode=(bal<0)?4:5;}
+      else{hitPin=(beatStep%2);hitMode=swapLr.checked?(geo===4?5:(geo===5?4:geo)):geo;}
     }else{
-      hitPin=(beatStep%3===2)?1:0; hitMode=10;
+      hitPin=(beatStep%2); hitMode=(beatStep%2===0)?geo:0;
     }
   } else {
     beatFlash=Math.max(0,beatFlash-0.05);
@@ -524,19 +558,25 @@ function tick(now){
   else if(midE>0.18) candState='MELODY';
   else candState='CALM';
 
-  if(candState!==curMusicState && (now-lastStateMs>(candState==='DROP'||candState==='BREAKDOWN'?0:250))){
+  const suddenDrop=!silent && ((candState==='DROP'&&curMusicState!=='DROP') || (bassE>0.40&&bassE>prevBass*1.40&&(now-lastPatMs>550)));
+  if(suddenDrop){
+    curMusicState=candState; lastStateMs=now; stateBeatCount=0;
+    beatStyle=(beatStyle+1)%100;
+    dropPalIdx=(dropPalIdx+1)%DROP_PALS.length;
+    lastPatMs=now;
+  }else if(candState!==curMusicState && (now-lastStateMs>(candState==='DROP'||candState==='BREAKDOWN'?0:250))){
     curMusicState=candState;
     lastStateMs=now;
-    if(now-lastPatMs>3000 && curMusicState!=='SILENCE' && curMusicState!=='BREAKDOWN'){
+    if(now-lastPatMs>2000 && curMusicState!=='SILENCE' && curMusicState!=='BREAKDOWN'){
       stateBeatCount=0;
-      beatStyle=(beatStyle+1)%BEAT_STYLES.length;
+      beatStyle=(beatStyle+1)%100;
       lastPatMs=now;
     }
   }else if(beat){
     stateBeatCount++;
-    if(stateBeatCount>=8 && (now-lastPatMs>2600)){
+    if(stateBeatCount>=8 && (now-lastPatMs>2200)){
       stateBeatCount=0;
-      beatStyle=(beatStyle+1)%BEAT_STYLES.length;
+      beatStyle=(beatStyle+1)%100;
       lastPatMs=now;
     }
   }
@@ -547,7 +587,7 @@ function tick(now){
 
   const pSel=+palSel.value;
   if(pSel<0){
-    if(curMusicState==='DROP') activePal=13;
+    if(curMusicState==='DROP') activePal=DROP_PALS[dropPalIdx];
     else if(curMusicState==='BUILDUP'||curMusicState==='MELODY') activePal=11;
     else if(curMusicState==='PERCUSSION') activePal=12;
     else if(curMusicState==='BASS') activePal=10;
@@ -557,8 +597,10 @@ function tick(now){
   const mode=modeSel.value;
   const spd=(0.25+(+spdRange.value/100)*1.5);
   animPhase=(animPhase+0.012*spd)%1000;
-  const patVal=+patSel.value;
-  patBadge.textContent=(mode==='auto'&&patVal===255)?('SYNC: '+BEAT_STYLES[beatStyle]):('PAT: #'+(patVal===255?0:patVal));
+  const patVal=+patSel.value, aSel=+autoPatSel.value;
+  const curA=(aSel>=0&&aSel<100)?aSel:beatStyle;
+  patBadge.textContent=(mode==='auto'&&patVal===255)?(`AUTO #${curA+1}: ${GEO_NAMES[curA%20]} (${ROUTE_NAMES[Math.floor(curA/20)]})`):('PAT: #'+(patVal===255?0:patVal));
+  colBadge.textContent='COL: '+(PAL_NAMES[activePal]||('#'+activePal));
 
   if(!power||mode==='sleep'||(mode==='auto'&&(curMusicState==='SILENCE'||curMusicState==='BREAKDOWN'))) clusters=[];
   else if(mode==='ambient'&&clusters.length<3){
@@ -606,20 +648,28 @@ function drawStrips(){
       }else if(power&&mode!=='sleep'){
         if(mode==='static'){cr=168*bright;cg=85*bright;cb=247*bright;}
         else if(isBeatSync){
-          if(curMusicState!=='SILENCE'&&curMusicState!=='BREAKDOWN'&&hitEnv>0.03&&o===hitPin){
-            const u=i/(n-1);
+          if(curMusicState!=='SILENCE'&&curMusicState!=='BREAKDOWN'&&hitEnv>0.03&&(hitPin===2||o===hitPin)){
+            const u=i/(n-1), cur=(o===0?pxCursor0:pxCursor1);
             let lit=false;
-            if(hitMode===0) lit=true; // Full strip / TV backlight
-            else if(hitMode===1) lit=(u>=0.30&&u<=0.70); // Top horizontal bar only
-            else if(hitMode===2) lit=(u<=0.24||u>=0.76); // Twin Left+Right vertical legs only
-            else if(hitMode===3) lit=(i===(o===0?pxCursor0:pxCursor1)); // Single 1-pixel hit!
-            else if(hitMode===4) lit=(u<=0.28); // Left bar only
-            else if(hitMode===5) lit=(u>=0.30&&u<=0.70); // Top bar only
-            else if(hitMode===6) lit=(u>=0.72); // Right bar only
-            else if(hitMode===7){const c=(o===0?pxCursor0:pxCursor1); lit=(i===c||i===(n-1-c));} // Dual 1-px mirror
-            else if(hitMode===8) lit=(Math.floor(u*6)%2===0); // Even 6-segments
-            else if(hitMode===9) lit=(Math.floor(u*6)%2===1); // Odd 6-segments
-            else if(hitMode===10){const r=Math.max(0.06,(1-hitEnv)*0.55); lit=(Math.abs(Math.abs(u-0.5)-r)<0.09);} // Center-out burst
+            if(hitMode===0) lit=true;
+            else if(hitMode===1) lit=(u>=0.30&&u<=0.70);
+            else if(hitMode===2) lit=(u<=0.24||u>=0.76);
+            else if(hitMode===3||hitMode===19) lit=(i===cur);
+            else if(hitMode===4) lit=(u<=0.28);
+            else if(hitMode===5) lit=(u>=0.72);
+            else if(hitMode===6) lit=(i===cur||i===(n-1-cur));
+            else if(hitMode===7) lit=(Math.floor(u*6)%2===0);
+            else if(hitMode===8) lit=(Math.floor(u*6)%2===1);
+            else if(hitMode===9){const r=Math.max(0.06,(1-hitEnv)*0.55); lit=(Math.abs(Math.abs(u-0.5)-r)<0.09);}
+            else if(hitMode===10){const r=Math.max(0.04,hitEnv*0.50); lit=(Math.abs(Math.abs(u-0.5)-r)<0.09);}
+            else if(hitMode===11){const r=(1-hitEnv)*0.48; lit=(Math.abs(Math.abs(u-0.5)-r)<0.06);}
+            else if(hitMode===12) lit=(Math.floor(u*4)===(beatStep%4));
+            else if(hitMode===13) lit=(Math.abs(i-cur)<=1);
+            else if(hitMode===14) lit=(i===cur||i===((cur+Math.floor(n/2))%n));
+            else if(hitMode===15) lit=(Math.floor(u*10)%2===0);
+            else if(hitMode===16) lit=(Math.floor(u*10)%2===1);
+            else if(hitMode===17) lit=(u>=0.25&&u<=0.75);
+            else if(hitMode===18) lit=(u<=0.15||u>=0.85);
             if(lit){
               const col=(o===0)?colA:colB;
               const gain=Math.min(1.0, hitEnv*autoInten)*bright;

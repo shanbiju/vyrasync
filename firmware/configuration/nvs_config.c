@@ -60,7 +60,7 @@ static void validate_config(vyra_config_t *cfg) {
     }
     if (cfg->max_current_ma < 250) cfg->max_current_ma = 250;
     if (cfg->sync_delay_bt_ms > 500) cfg->sync_delay_bt_ms = 500;
-    if (cfg->anim_pattern > 54 && cfg->anim_pattern != 255) cfg->anim_pattern = 255;
+    if (cfg->anim_pattern > 69 && cfg->anim_pattern != 255) cfg->anim_pattern = 255;
     if (cfg->anim_speed < 5 || cfg->anim_speed > 200) cfg->anim_speed = 50;
     if (cfg->intensity < 10) cfg->intensity = 200;
     if (cfg->pattern_hold_sec < 3 || cfg->pattern_hold_sec > 60) cfg->pattern_hold_sec = 10;

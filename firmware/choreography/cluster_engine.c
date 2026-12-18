@@ -2,7 +2,7 @@
 #include <math.h>
 #include <string.h>
 
-#define VYRA_NUM_PALETTES 18U
+#define VYRA_NUM_PALETTES 30U
 
 static const vyra_rgb_t s_palettes[VYRA_NUM_PALETTES][4] = {
     {{168, 85, 247}, {34, 211, 238}, {245, 245, 250}, {124, 58, 237}}, /* 0: purple_cyan */
@@ -15,7 +15,7 @@ static const vyra_rgb_t s_palettes[VYRA_NUM_PALETTES][4] = {
     {{255, 147, 41}, {255, 197, 143},{239, 68, 68},   {250, 204, 21}}, /* 7: warm */
     {{245, 245, 250},{148, 163, 184},{34, 211, 238},  {168, 85, 247}}, /* 8: minimal */
     {{34, 197, 94},  {168, 85, 247}, {16, 185, 129},  {192, 132, 252}},/* 9: green_purple */
-    /* Curated High-Contrast Duotone Palettes */
+    /* Curated High-Contrast Duotone & Concert Palettes */
     {{0, 255, 102},  {0, 220, 90},   {255, 228, 238}, {255, 245, 248}},/* 10: duo_emerald_blush */
     {{124, 58, 237}, {147, 51, 234}, {255, 158, 44},  {255, 204, 102}},/* 11: duo_violet_amber */
     {{235, 248, 255},{34, 211, 238}, {236, 72, 153},  {255, 255, 255}},/* 12: duo_ice_magenta */
@@ -23,7 +23,19 @@ static const vyra_rgb_t s_palettes[VYRA_NUM_PALETTES][4] = {
     {{239, 35, 60},  {220, 20, 60},  {240, 248, 255}, {255, 255, 255}},/* 14: duo_crimson_ice */
     {{16, 185, 129}, {52, 211, 153}, {255, 90, 95},   {255, 130, 110}},/* 15: duo_mint_coral */
     {{250, 204, 21}, {245, 158, 11}, {67, 56, 202},   {99, 102, 241}}, /* 16: duo_gold_indigo */
-    {{0, 230, 255},  {56, 189, 248}, {255, 180, 90},  {255, 215, 150}} /* 17: duo_cyan_tungsten */
+    {{0, 230, 255},  {56, 189, 248}, {255, 180, 90},  {255, 215, 150}},/* 17: duo_cyan_tungsten */
+    {{163, 230, 53}, {132, 204, 22}, {168, 85, 247},  {126, 34, 206}}, /* 18: duo_lime_purple */
+    {{220, 38, 38},  {239, 68, 68},  {6, 182, 212},   {34, 211, 238}}, /* 19: duo_red_cyan */
+    {{253, 186, 116},{251, 146, 60}, {37, 99, 235},   {29, 78, 216}},  /* 20: duo_peach_royal */
+    {{109, 40, 217}, {139, 92, 246}, {248, 250, 252}, {226, 232, 240}},/* 21: duo_uv_ice */
+    {{34, 197, 94},  {16, 185, 129}, {244, 63, 94},   {236, 72, 153}}, /* 22: duo_toxic_pink */
+    {{249, 115, 22}, {234, 88, 12},  {20, 184, 166},  {13, 148, 136}}, /* 23: duo_tangerine_teal */
+    {{251, 113, 133},{244, 114, 182},{30, 58, 138},   {59, 130, 246}}, /* 24: duo_rosegold_navy */
+    {{250, 204, 21}, {234, 179, 8},  {217, 70, 239},  {192, 38, 211}}, /* 25: duo_yellow_magenta */
+    {{45, 212, 191}, {34, 211, 238}, {239, 68, 68},   {249, 115, 22}}, /* 26: duo_aqua_orange */
+    {{255, 255, 255},{226, 232, 240},{29, 78, 216},   {37, 99, 235}},  /* 27: duo_white_cobalt */
+    {{255, 30, 30},  {34, 255, 80},  {30, 100, 255},  {255, 255, 255}},/* 28: tri_rave_rgb */
+    {{236, 72, 153}, {139, 92, 246}, {34, 211, 238},  {244, 63, 94}}   /* 29: tri_synthwave */
 };
 
 static vyra_rgb_t hsv_rgb(float h, float s, float v) {
@@ -204,7 +216,7 @@ void vyra_choreo_step(vyra_choreo_t *ch, float dt_ms, const vyra_audio_features_
                 if (ch->pat_elapsed_s >= hold) {
                     ch->pat_elapsed_s = 0.0f;
                     ch->prev_anim_pat = ch->auto_pat_idx;
-                    ch->auto_pat_idx = (uint8_t)((ch->auto_pat_idx + 1U) % 55U);
+                    ch->auto_pat_idx = (uint8_t)((ch->auto_pat_idx + 1U) % 70U);
                     ch->pat_blend = 0.0f;
                 }
             }
@@ -303,18 +315,33 @@ void vyra_choreo_step(vyra_choreo_t *ch, float dt_ms, const vyra_audio_features_
     uint8_t phase = (uint8_t)((s_step_idx / 4U) % 4U);
     if (ch->mode == VYRA_MODE_AUTOMATIC && !(ch->stereo_enabled && ch->stereo_mode == VYRA_STEREO_DUAL_OUTPUT_SPLIT)) {
         ch->pat_elapsed_s += dt_s;
-        if (state != ch->prev_music_state) {
+        bool sudden_drop = ((state == VYRA_STATE_DROP && ch->prev_music_state != VYRA_STATE_DROP) ||
+                            (feat->sub_bass > 0.42f && feat->sub_bass > ch->prev_sub_bass * 1.40f && ch->pat_elapsed_s >= 0.55f));
+        ch->prev_sub_bass = 0.70f * ch->prev_sub_bass + 0.30f * feat->sub_bass;
+
+        if (sudden_drop) {
             ch->prev_music_state = state;
-            if (ch->pat_elapsed_s >= 3.0f && state != VYRA_STATE_SILENCE && state != VYRA_STATE_BREAKDOWN) {
+            ch->state_beat_count = 0;
+            ch->beat_style = (uint8_t)((ch->beat_style + 1U) % 100U);
+            if (ch->auto_palette) {
+                static const uint8_t k_drop_pals[20] = {10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29};
+                static uint8_t s_dp = 0;
+                s_dp = (uint8_t)((s_dp + 1U) % 20U);
+                ch->palette_idx = k_drop_pals[s_dp];
+            }
+            ch->pat_elapsed_s = 0.0f;
+        } else if (state != ch->prev_music_state) {
+            ch->prev_music_state = state;
+            if (ch->pat_elapsed_s >= 2.0f && state != VYRA_STATE_SILENCE && state != VYRA_STATE_BREAKDOWN) {
                 ch->state_beat_count = 0;
-                ch->beat_style = (uint8_t)((ch->beat_style + 1U) % 8U);
+                ch->beat_style = (uint8_t)((ch->beat_style + 1U) % 100U);
                 ch->pat_elapsed_s = 0.0f;
             }
         } else if (feat->beat_detected || pred_beat) {
             ch->state_beat_count++;
-            if (ch->state_beat_count >= 8U && ch->pat_elapsed_s >= 2.6f) {
+            if (ch->state_beat_count >= 8U && ch->pat_elapsed_s >= 2.2f) {
                 ch->state_beat_count = 0;
-                ch->beat_style = (uint8_t)((ch->beat_style + 1U) % 8U);
+                ch->beat_style = (uint8_t)((ch->beat_style + 1U) % 100U);
                 ch->pat_elapsed_s = 0.0f;
             }
         }
@@ -332,39 +359,32 @@ void vyra_choreo_step(vyra_choreo_t *ch, float dt_ms, const vyra_audio_features_
             ch->px_cursor[1] = (uint16_t)(((int)ch->px_cursor[1] + step_dir * step1 + (int)n1) % (int)n1);
 
             bool bass_hit = (feat->sub_bass > 0.30f || feat->bass > 0.35f);
-            bool high_hit = (feat->presence > 0.25f || feat->treble > 0.25f);
-            if (ch->stereo_enabled && fabsf(sbal) > 0.22f && (ch->beat_style == 1U || ch->beat_style == 3U || ch->beat_style == 4U)) {
-                ch->hit_pin = 0;
-                ch->hit_mode = (sbal < 0.0f) ? 4U : 6U; /* Swap Left (4) <-> Right (6) on stereo pan */
-            } else if (ch->beat_style == 0U) {
-                if (bass_hit && (ch->beat_step % 4U) == 0U && num_outputs >= 2) { ch->hit_pin = 1; ch->hit_mode = 0; }
-                else { ch->hit_pin = 0; ch->hit_mode = ((ch->beat_step % 2U) == 0U) ? 1U : 2U; }
-            } else if (ch->beat_style == 1U) {
-                if (high_hit && !bass_hit) { ch->hit_pin = 0; ch->hit_mode = 3; }
-                else if (bass_hit && num_outputs >= 2) { ch->hit_pin = 1; ch->hit_mode = 3; }
-                else { ch->hit_pin = (num_outputs >= 2) ? (uint8_t)(ch->beat_step % 2U) : 0U; ch->hit_mode = 3; }
-            } else if (ch->beat_style == 2U) {
-                if (bass_hit && (ch->beat_step % 2U) == 1U && num_outputs >= 2) { ch->hit_pin = 1; ch->hit_mode = 0; }
-                else { ch->hit_pin = 0; ch->hit_mode = 0; }
-            } else if (ch->beat_style == 3U) {
-                uint8_t z = (uint8_t)(ch->beat_step % 4U);
-                if (z == 3U && num_outputs >= 2) { ch->hit_pin = 1; ch->hit_mode = 0; }
-                else {
-                    uint8_t sz = ch->swap_lr ? (uint8_t)(2U - (z % 3U)) : (uint8_t)(z % 3U);
-                    ch->hit_pin = 0; ch->hit_mode = (uint8_t)(4U + sz);
+            uint8_t geo = (uint8_t)(ch->beat_style % 20U);
+            uint8_t route = (uint8_t)(ch->beat_style / 20U);
+            if (geo == 19U) {
+                ch->px_cursor[0] = (uint16_t)((ch->beat_step * 37U + 13U) % n0);
+                ch->px_cursor[1] = (uint16_t)((ch->beat_step * 29U + 7U) % n1);
+            }
+            if (route == 0U) {
+                ch->hit_pin = (bass_hit && (ch->beat_step % 3U) == 0U && num_outputs >= 2) ? 1U : 0U;
+                ch->hit_mode = geo;
+            } else if (route == 1U) {
+                if (bass_hit && (ch->beat_step % 4U) == 0U && num_outputs >= 2) { ch->hit_pin = 1U; ch->hit_mode = 0U; }
+                else { ch->hit_pin = 0U; ch->hit_mode = ((ch->beat_step % 2U) == 0U) ? geo : ((geo == 1U) ? 2U : 1U); }
+            } else if (route == 2U) {
+                ch->hit_pin = (num_outputs >= 2) ? 2U : 0U;
+                ch->hit_mode = geo;
+            } else if (route == 3U) {
+                if (ch->stereo_enabled && fabsf(sbal) > 0.20f) {
+                    ch->hit_pin = 0U;
+                    ch->hit_mode = (sbal < 0.0f) ? 4U : 5U;
+                } else {
+                    ch->hit_pin = (num_outputs >= 2) ? (uint8_t)(ch->beat_step % 2U) : 0U;
+                    ch->hit_mode = ch->swap_lr ? ((geo == 4U) ? 5U : ((geo == 5U) ? 4U : geo)) : geo;
                 }
-            } else if (ch->beat_style == 4U) {
-                if (bass_hit) { ch->hit_pin = 0; ch->hit_mode = 2; }
-                else { ch->hit_pin = (num_outputs >= 2) ? (uint8_t)(ch->beat_step % 2U) : 0U; ch->hit_mode = 3; }
-            } else if (ch->beat_style == 5U) {
-                ch->hit_pin = ((ch->beat_step % 5U) == 0U && num_outputs >= 2) ? 1U : 0U;
-                ch->hit_mode = 7U;
-            } else if (ch->beat_style == 6U) {
-                ch->hit_pin = ((ch->beat_step % 4U) == 3U && num_outputs >= 2) ? 1U : 0U;
-                ch->hit_mode = ((ch->beat_step % 2U) == 0U) ? 8U : 9U;
             } else {
-                ch->hit_pin = ((ch->beat_step % 3U) == 2U && num_outputs >= 2) ? 1U : 0U;
-                ch->hit_mode = 10U;
+                ch->hit_pin = (num_outputs >= 2) ? (uint8_t)(ch->beat_step % 2U) : 0U;
+                ch->hit_mode = ((ch->beat_step % 2U) == 0U) ? geo : 0U;
             }
         }
         ch->auto_wled_active = false;
@@ -886,8 +906,7 @@ static vyra_rgb_t eval_wled_pixel(uint8_t pat, float u, uint16_t idx, float t, u
                     c = (vyra_rgb_t){(uint8_t)(255 * fminf(1.0f, h * 1.4f)), (uint8_t)(220 * powf(h, 2.0f)), (uint8_t)(180 * powf(h, 4.0f))};
                     break;
                 }
-                case 54:
-                default: { /* Grand Finale */
+                case 54: { /* Grand Finale */
                     float p1 = fmodf(t * 1.3f, 1.0f);
                     float p2 = 1.0f - p1;
                     float d = fminf(fabsf(u - p1), fabsf(u - p2));
@@ -895,6 +914,112 @@ static vyra_rgb_t eval_wled_pixel(uint8_t pat, float u, uint16_t idx, float t, u
                     uint32_t h = (uint32_t)(idx * 747796405U) ^ (uint32_t)(t * 18.0f);
                     if ((h & 0x1FU) == 0U) v = 1.0f;
                     c = sample_palette(pal, u + t * 0.4f + arm_off);
+                    break;
+                }
+                case 55: { /* Dual Scanner */
+                    float p1 = 0.5f + 0.48f * sinf(t * 2.5f + arm_off);
+                    float p2 = 1.0f - p1;
+                    float d = fminf(fabsf(u - p1), fabsf(u - p2));
+                    v = (d < 0.09f) ? (1.0f - d / 0.09f) : 0.05f;
+                    c = sample_palette(pal, (fabsf(u - p1) < fabsf(u - p2)) ? 0.15f : 0.65f);
+                    break;
+                }
+                case 56: { /* Cyber Rain */
+                    float dr = fmodf(t * 1.5f + (float)((idx * 23U) % 7U) * 0.14f, 1.0f);
+                    float d = fmodf(1.0f + u - dr, 1.0f);
+                    v = (d < 0.20f) ? (1.0f - d / 0.20f) : 0.0f;
+                    c = sample_palette(pal, (d < 0.04f) ? 0.75f : 0.20f);
+                    break;
+                }
+                case 57: { /* Quad Comet */
+                    float d = 1.0f;
+                    for (int k = 0; k < 4; ++k) {
+                        float pk = fmodf(t * 0.85f + (float)k * 0.25f + arm_off, 1.0f);
+                        d = fminf(d, fabsf(u - pk));
+                    }
+                    v = (d < 0.10f) ? (1.0f - d / 0.10f) : 0.0f;
+                    c = sample_palette(pal, u + t * 0.3f);
+                    break;
+                }
+                case 58: { /* Breathing Duotone */
+                    float ph = 0.5f + 0.5f * sinf(t * 2.2f + arm_off * 1.5f);
+                    v = 0.10f + 0.90f * ph;
+                    c = sample_palette(pal, (sinf(t * 1.1f) > 0.0f) ? 0.15f : 0.65f);
+                    break;
+                }
+                case 59: { /* Strobe Matrix */
+                    uint32_t tk = (uint32_t)(t * 14.0f);
+                    uint32_t h = (idx * 2654435761U) ^ (tk * 1597334677U);
+                    v = ((h & 0x07U) == 0U) ? 1.0f : 0.0f;
+                    c = sample_palette(pal, (float)((h >> 8) & 0xFFU) / 255.0f);
+                    break;
+                }
+                case 60: { /* Neon Wave */
+                    float w = 0.5f + 0.5f * sinf(u * 15.7f - t * 3.8f + arm_off);
+                    v = powf(w, 2.2f);
+                    c = sample_palette(pal, u * 0.5f + w * 0.5f);
+                    break;
+                }
+                case 61: { /* Prism Split */
+                    bool lf = (u < 0.5f);
+                    float w = 0.5f + 0.5f * sinf(t * 3.5f + (lf ? 0.0f : 3.14159f));
+                    v = 0.15f + 0.85f * w;
+                    c = sample_palette(pal, lf ? 0.12f : 0.62f);
+                    break;
+                }
+                case 62: { /* Emerald Pulse */
+                    float d = fabsf(u - 0.5f) * 2.0f;
+                    float w = 0.5f + 0.5f * sinf(t * 3.2f - d * 4.0f);
+                    v = w;
+                    c = (vyra_rgb_t){(uint8_t)(20 * w), (uint8_t)(220 * w), (uint8_t)(120 * w)};
+                    break;
+                }
+                case 63: { /* Sunset Horizon */
+                    float g = u;
+                    v = 0.65f + 0.35f * sinf(t * 1.5f + u * 3.14f);
+                    c = (vyra_rgb_t){255, (uint8_t)(60 + 140 * (1.0f - g)), (uint8_t)(40 + 160 * g)};
+                    break;
+                }
+                case 64: { /* Ice Sparkle */
+                    uint32_t h = (idx * 747796405U) ^ (uint32_t)(t * 15.0f);
+                    v = ((h & 0x0FU) == 0U) ? 1.0f : 0.18f;
+                    c = (v > 0.5f) ? (vyra_rgb_t){255, 255, 255} : (vyra_rgb_t){34, 211, 238};
+                    break;
+                }
+                case 65: { /* Firestorm */
+                    float fl = 0.5f + 0.5f * sinf(u * 18.0f + t * 8.0f + arm_off);
+                    v = 0.30f + 0.70f * fl;
+                    c = (vyra_rgb_t){255, (uint8_t)(40 + 140 * fl), 10};
+                    break;
+                }
+                case 66: { /* Ocean Deep */
+                    float w = 0.5f + 0.5f * sinf(u * 8.0f + t * 1.2f + arm_off);
+                    v = 0.20f + 0.80f * w;
+                    c = (vyra_rgb_t){10, (uint8_t)(80 + 140 * w), (uint8_t)(160 + 95 * w)};
+                    break;
+                }
+                case 67: { /* Laser Bounce */
+                    float cyc = fmodf(t * 1.6f, 2.0f);
+                    float pos = (cyc < 1.0f) ? cyc : (2.0f - cyc);
+                    float d = fabsf(u - pos);
+                    v = (d < 0.06f) ? 1.0f : 0.0f;
+                    c = (d < 0.02f) ? (vyra_rgb_t){255, 255, 255} : sample_palette(pal, 0.30f);
+                    break;
+                }
+                case 68: { /* Rave Grid */
+                    uint32_t tk = (uint32_t)(t * 8.0f);
+                    uint32_t seg = (uint32_t)(u * 8.0f);
+                    v = (((seg + tk) % 3U) == 0U) ? 1.0f : 0.05f;
+                    c = sample_palette(pal, (float)(seg % 4U) * 0.25f);
+                    break;
+                }
+                case 69:
+                default: { /* Concert Finale II */
+                    float p1 = fmodf(t * 1.5f, 1.0f);
+                    float p2 = 1.0f - p1;
+                    float d = fminf(fabsf(u - p1), fabsf(u - p2));
+                    v = (d < 0.14f) ? 1.0f : (0.12f + 0.30f * powf(0.5f + 0.5f * sinf(u * 10.0f - t * 5.0f), 2.0f));
+                    c = sample_palette(pal, u * 0.7f + t * 0.5f + arm_off);
                     break;
                 }
             }
@@ -923,7 +1048,7 @@ void vyra_choreo_render_output(const vyra_choreo_t *ch, const vyra_output_config
     }
 
     if (ch->mode == VYRA_MODE_AUTOMATIC && !(ch->stereo_enabled && ch->stereo_mode == VYRA_STEREO_DUAL_OUTPUT_SPLIT)) {
-        if (ch->hit_env > 0.03f && out->output_id == ch->hit_pin) {
+        if (ch->hit_env > 0.03f && (ch->hit_pin == 2U || out->output_id == ch->hit_pin)) {
             vyra_rgb_t col = sample_palette(ch->palette_idx, (out->output_id == 0) ? 0.12f : 0.62f);
             float e = fminf(1.0f, ch->hit_env * ch->auto_inten) * out_scale;
             uint16_t cur = (out->output_id < 2) ? (ch->px_cursor[out->output_id] % n) : 0U;
@@ -934,16 +1059,35 @@ void vyra_choreo_render_output(const vyra_choreo_t *ch, const vyra_output_config
                 if (ch->hit_mode == 0U) lit = true;
                 else if (ch->hit_mode == 1U) lit = (u >= 0.30f && u <= 0.70f);
                 else if (ch->hit_mode == 2U) lit = (u <= 0.24f || u >= 0.76f);
-                else if (ch->hit_mode == 3U) lit = (idx == cur);
+                else if (ch->hit_mode == 3U || ch->hit_mode == 19U) lit = (idx == cur);
                 else if (ch->hit_mode == 4U) lit = (u <= 0.28f);
-                else if (ch->hit_mode == 5U) lit = (u >= 0.30f && u <= 0.70f);
-                else if (ch->hit_mode == 6U) lit = (u >= 0.72f);
-                else if (ch->hit_mode == 7U) lit = (idx == cur || idx == (uint16_t)(n - 1U - cur));
-                else if (ch->hit_mode == 8U) lit = (((int)(u * 6.0f) % 2) == 0);
-                else if (ch->hit_mode == 9U) lit = (((int)(u * 6.0f) % 2) == 1);
-                else if (ch->hit_mode == 10U) {
+                else if (ch->hit_mode == 5U) lit = (u >= 0.72f);
+                else if (ch->hit_mode == 6U) lit = (idx == cur || idx == (uint16_t)(n - 1U - cur));
+                else if (ch->hit_mode == 7U) lit = (((int)(u * 6.0f) % 2) == 0);
+                else if (ch->hit_mode == 8U) lit = (((int)(u * 6.0f) % 2) == 1);
+                else if (ch->hit_mode == 9U) {
                     float r = fmaxf(0.06f, (1.0f - ch->hit_env) * 0.55f);
                     lit = (fabsf(fabsf(u - 0.5f) - r) < 0.09f);
+                } else if (ch->hit_mode == 10U) {
+                    float r = fmaxf(0.04f, ch->hit_env * 0.50f);
+                    lit = (fabsf(fabsf(u - 0.5f) - r) < 0.09f);
+                } else if (ch->hit_mode == 11U) {
+                    float r = (1.0f - ch->hit_env) * 0.48f;
+                    lit = (fabsf(fabsf(u - 0.5f) - r) < 0.06f);
+                } else if (ch->hit_mode == 12U) {
+                    lit = ((uint32_t)(u * 4.0f) == (ch->beat_step % 4U));
+                } else if (ch->hit_mode == 13U) {
+                    lit = (abs((int)idx - (int)cur) <= 1);
+                } else if (ch->hit_mode == 14U) {
+                    lit = (idx == cur || idx == (uint16_t)((cur + n / 2U) % n));
+                } else if (ch->hit_mode == 15U) {
+                    lit = (((int)(u * 10.0f) % 2) == 0);
+                } else if (ch->hit_mode == 16U) {
+                    lit = (((int)(u * 10.0f) % 2) == 1);
+                } else if (ch->hit_mode == 17U) {
+                    lit = (u >= 0.25f && u <= 0.75f);
+                } else if (ch->hit_mode == 18U) {
+                    lit = (u <= 0.15f || u >= 0.85f);
                 }
                 if (lit) {
                     pixel_buf[i].r = (uint8_t)(col.r * e);
