@@ -12,6 +12,7 @@ idf_component_register(
         "../configuration/nvs_config.c"
         "../diagnostics/board_diag.c"
         "../connectivity/wifi_http_ws.c"
+        "../connectivity/espnow_sync.c"
     INCLUDE_DIRS
         "."
         ".."

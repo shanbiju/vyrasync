@@ -3,9 +3,11 @@
 #include "esp_http_server.h"
 #include "esp_log.h"
 #include "esp_netif.h"
+#include "esp_now.h"
 #include "esp_random.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
+#include "vyra_espnow_sync.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "nvs.h"
@@ -19,7 +21,8 @@ static const char *TAG = "vyra_relay";
 
 #define RELAY_COUNT   5
 #define NUM_PATTERNS  100
-#define TOTAL_MODES   (5 + NUM_PATTERNS) /* 0..4 primary, 5..104 patterns */
+#define MODE_VYRA_SYNC 105
+#define TOTAL_MODES   106 /* 0..4 primary, 5..104 patterns, 105=VYRA Beat Sync */
 
 /* Relay 1..5 -> P4, P18, P19, P21, P22 */
 static const gpio_num_t s_relay_pins[RELAY_COUNT] = {
@@ -34,6 +37,31 @@ static uint16_t s_speed_ms = 220;  /* 60..2000 ms */
 static uint16_t s_hold_sec = 10;   /* Auto-mode pattern hold seconds */
 static uint8_t s_shuffle[NUM_PATTERNS];
 static uint8_t s_shuf_pos = 0;
+
+/* ESP-NOW live sync state from VYRA Core */
+static volatile int64_t s_last_sync_us = 0;
+static volatile uint8_t s_sync_state = 0;
+static volatile uint8_t s_sync_style = 0;
+static volatile bool s_sync_pending_beat = false;
+static volatile bool s_sync_pending_drop = false;
+
+static void on_espnow_recv(const esp_now_recv_info_t *info, const uint8_t *data, int len) {
+    (void)info;
+    if (!data || len != (int)sizeof(vyra_espnow_sync_t)) return;
+    vyra_espnow_sync_t pkt;
+    memcpy(&pkt, data, sizeof(pkt));
+    if (pkt.magic != VYRA_ESPNOW_MAGIC) return;
+
+    s_last_sync_us = esp_timer_get_time();
+    s_sync_state = pkt.music_state;
+    if (pkt.sudden_drop || pkt.beat_style != s_sync_style) {
+        s_sync_style = pkt.beat_style;
+        s_sync_pending_drop = true;
+    }
+    if (pkt.beat_hit) {
+        s_sync_pending_beat = true;
+    }
+}
 
 #define VYRA_NVS_MAGIC 0x56593130UL /* VY10 */
 #define VYRA_NVS_NS    "vyra_rel"
@@ -281,6 +309,8 @@ static const char *HTML_PAGE =
     ".card{background:#111827;padding:12px;border-radius:10px;margin:10px 0}.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}</style></head><body>"
     "<h2>VYRA 5-Ch Relay (105 Modes)</h2>"
     "<div class='card row'>"
+    "<button class='pri' onclick=\"cmd('/api?mode=105')\">VYRA Sync ON</button>"
+    "<button onclick=\"cmd('/api?mode=0')\">Sync OFF (Manual)</button>"
     "<button class='on' onclick=\"cmd('/api?mode=3')\">ALL ON</button>"
     "<button onclick=\"cmd('/api?mode=4')\">ALL OFF</button>"
     "<button class='pri' onclick=\"cmd('/api?mode=1')\">Auto Mode</button>"
@@ -291,7 +321,8 @@ static const char *HTML_PAGE =
     "<div class='row'><label>Mode / Pattern:</label>"
     "<button onclick=\"stepPat(-1)\">&lt; Prev</button>"
     "<button onclick=\"stepPat(1)\">Next &gt;</button>"
-    "<span id='curLbl' style='color:#22d3ee;font-weight:bold'></span></div>"
+    "<span id='curLbl' style='color:#22d3ee;font-weight:bold'></span>"
+    "<span id='syncLbl' style='color:#a855f7;font-size:12px;margin-left:6px'></span></div>"
     "<div class='row'><input id='srch' placeholder='Search 100 patterns...' oninput='filterPats()' style='flex:1'>"
     "<select id='md' onchange=\"cmd('/api?mode='+this.value)\" style='flex:2'></select></div>"
     "<div class='row'><label>Speed ms:</label><input id='sp' type='range' min='60' max='1500' value='220' oninput='spV.textContent=this.value' onchange=\"cmd('/api?spd='+this.value)\"><span id='spV'>220</span>"
@@ -318,13 +349,14 @@ static const char *HTML_PAGE =
     "'81. Slow Center/Edges','82. Hyper Odd/Even','83. Hyper Forward','84. Hyper Reverse','85. Pendulum',"
     "'86. Outer Jump','87. Wrap Pair','88. Fade Out Sim','89. Fade In Sim','90. Pulse Train',"
     "'91. Zigzag','92. Rev Zigzag','93. Moving Dark Gap','94. Festival Mix','95. Carnival',"
-    "'96. Disco Dance','97. Party Flash','98. Chaos Mode','99. Pattern Fusion','100. Grand Finale'];"
+    "'96. Disco Dance','97. Party Flash','98. Chaos Mode','99. Pattern Fusion','100. Grand Finale','VYRA Beat Sync (Paired)'];"
     "let curMode=0;"
     "function filterPats(){const q=srch.value.toLowerCase();md.innerHTML=NAMES.map((n,i)=>({n,i})).filter(x=>!q||x.n.toLowerCase().includes(q)).map(x=>`<option value='${x.i}'>${x.n}</option>`).join('');md.value=curMode;}"
     "async function cmd(u){const r=await fetch(u);draw(await r.json());}"
-    "function stepPat(d){let m=(curMode<5)?5:(((curMode-5+d+100)%100)+5);cmd('/api?mode='+m);}"
+    "function stepPat(d){let m=(curMode<5||curMode===105)?5:(((curMode-5+d+100)%100)+5);cmd('/api?mode='+m);}"
     "function draw(s){curMode=s.mode;md.value=s.mode;sp.value=s.speed;spV.textContent=s.speed;hd.value=s.hold;"
-    "curLbl.textContent=(s.mode===1||s.mode===2)?(NAMES[s.mode]+' -> '+NAMES[5+s.auto_pat]):NAMES[s.mode];"
+    "curLbl.textContent=(s.mode===1||s.mode===2||s.mode===105)?(NAMES[s.mode]+' -> '+NAMES[5+s.auto_pat]):NAMES[s.mode];"
+    "syncLbl.textContent=s.vyra_paired?'[VYRA Core Paired]':'[Waiting for VYRA Core]';"
     "const p=[4,18,19,21,22];"
     "btns.innerHTML=s.relays.map((v,i)=>`<button class='${v?'on':''}' onclick=\"cmd('/api?ch=${i}')\">R${i+1} (P${p[i]}): ${v?'ON':'OFF'}</button>`).join('');}"
     "filterPats();cmd('/api');setInterval(()=>cmd('/api'),1500);"
@@ -375,10 +407,12 @@ static esp_err_t api_handler(httpd_req_t *req) {
         if (changed) save_state_nvs();
     }
 
-    char buf[192];
+    bool paired = (s_last_sync_us > 0) && ((esp_timer_get_time() - s_last_sync_us) < 3000000LL);
+    char buf[224];
     snprintf(buf, sizeof(buf),
-             "{\"mode\":%u,\"auto_pat\":%u,\"speed\":%u,\"hold\":%u,\"active_low\":%s,\"relays\":[%d,%d,%d,%d,%d]}",
+             "{\"mode\":%u,\"auto_pat\":%u,\"speed\":%u,\"hold\":%u,\"active_low\":%s,\"vyra_paired\":%s,\"relays\":[%d,%d,%d,%d,%d]}",
              s_mode, s_auto_pat, s_speed_ms, s_hold_sec, s_active_low ? "true" : "false",
+             paired ? "true" : "false",
              s_relay_on[0], s_relay_on[1], s_relay_on[2], s_relay_on[3], s_relay_on[4]);
     httpd_resp_set_type(req, "application/json");
     return httpd_resp_sendstr(req, buf);
@@ -390,7 +424,27 @@ static void relay_task(void *arg) {
     int64_t last_auto_us = esp_timer_get_time();
     while (1) {
         uint16_t dur_pct = 100;
-        if (s_mode == 1 || s_mode == 2) {
+        if (s_mode == MODE_VYRA_SYNC) {
+            int64_t now_us = esp_timer_get_time();
+            bool paired = (s_last_sync_us > 0) && ((now_us - s_last_sync_us) < 3000000LL);
+            if (paired) {
+                if (s_sync_state == 0U || s_sync_state == 10U) { /* SILENCE or BREAKDOWN -> blackout */
+                    apply_mask(0x00);
+                    s_sync_pending_beat = false;
+                } else {
+                    if (s_sync_pending_drop) {
+                        s_sync_pending_drop = false;
+                        s_auto_pat = (uint8_t)(s_sync_style % NUM_PATTERNS);
+                    }
+                    if (s_sync_pending_beat) {
+                        s_sync_pending_beat = false;
+                        apply_mask(eval_pattern_mask(s_auto_pat, step++, &dur_pct));
+                    }
+                }
+            }
+            vTaskDelay(pdMS_TO_TICKS(10));
+            continue;
+        } else if (s_mode == 1 || s_mode == 2) {
             int64_t now_us = esp_timer_get_time();
             if ((now_us - last_auto_us) >= (int64_t)s_hold_sec * 1000000LL) {
                 last_auto_us = now_us;
@@ -448,6 +502,8 @@ void app_main(void) {
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_AP));
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &ap));
     ESP_ERROR_CHECK(esp_wifi_start());
+    ESP_ERROR_CHECK(esp_now_init());
+    ESP_ERROR_CHECK(esp_now_register_recv_cb(on_espnow_recv));
 
     httpd_handle_t srv = NULL;
     httpd_config_t hcfg = HTTPD_DEFAULT_CONFIG();

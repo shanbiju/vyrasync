@@ -4,6 +4,7 @@
 #include "calibration/live_length.h"
 #include "choreography/cluster_engine.h"
 #include "configuration/nvs_config.h"
+#include "connectivity/espnow_sync.h"
 #include "connectivity/wifi_http_ws.h"
 #include "diagnostics/board_diag.h"
 #include "dsp/fft.h"
@@ -85,7 +86,28 @@ static void engine_task(void *arg) {
         }
 
         s_latest_state = vyra_intel_update(&s_intel, &s_latest_feat);
+        uint32_t prev_bstep = s_choreo.beat_step;
+        uint8_t prev_bstyle = s_choreo.beat_style;
         vyra_choreo_step(&s_choreo, 16.0f, &s_latest_feat, s_latest_state, s_config.outputs, VYRA_MAX_OUTPUTS);
+
+        static uint32_t last_espnow_ms = 0;
+        bool bhit = (s_choreo.beat_step != prev_bstep);
+        bool bdrop = (s_choreo.beat_style != prev_bstyle);
+        if (bhit || bdrop || (now_ms - last_espnow_ms >= 200U)) {
+            last_espnow_ms = now_ms;
+            vyra_espnow_sync_t pkt = {
+                .magic = VYRA_ESPNOW_MAGIC,
+                .music_state = (uint8_t)s_latest_state,
+                .beat_style = s_choreo.beat_style,
+                .beat_hit = bhit ? 1U : 0U,
+                .sudden_drop = bdrop ? 1U : 0U,
+                .sub_bass = (uint8_t)(s_latest_feat.sub_bass * 255.0f),
+                .energy = (uint8_t)(s_latest_feat.combined_energy * 255.0f),
+                .bpm = (uint8_t)((s_choreo.locked_bpm >= 60.0f && s_choreo.locked_bpm <= 200.0f) ? s_choreo.locked_bpm : 120.0f),
+                .palette_idx = s_choreo.palette_idx
+            };
+            vyra_espnow_tx_send(&pkt);
+        }
 
         for (uint8_t o = 0; o < VYRA_MAX_OUTPUTS; ++o) {
             if (!s_config.outputs[o].enabled) continue;
@@ -174,6 +196,7 @@ void app_main(void) {
         .latest_state = &s_latest_state
     };
     ESP_ERROR_CHECK(vyra_net_start(&net_ctx));
+    vyra_espnow_tx_init();
 
     /* Pin real-time DSP + Choreography + RMT render loop to Core 1 */
     xTaskCreatePinnedToCore(engine_task, "vyra_engine", 8192, NULL, 6, NULL, 1);
